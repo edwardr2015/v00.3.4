@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "d2327e014659c7d4ca409b36e3dce2c39147756f0223647b5e0252671c1511fe",
-  "bytes": 29194
+  "sha256": "bf4807385a0b492cda61a4120a160a2dc3f1d722b66924311ff6a923bdadcc25",
+  "bytes": 29470
  },
  {
   "path": "Start Prophet.command",
@@ -81,7 +81,7 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "5a59faf0ba04d446e82b1bb1dcedfa5f187f9ec9030b441452bf6a06c4ed6846",
+  "sha256": "456a1321c422f8bcaf7ed0f9d82d9430dff769f0b42810bee3fb0a8f49fcf084",
   "bytes": 52525
  },
  {
@@ -216,8 +216,8 @@
  },
  {
   "path": "prophet/livescreen.py",
-  "sha256": "a09e0922c5fa46773ccad39e299a17686d9aaa66c26e09870ca1040214d6c726",
-  "bytes": 4502
+  "sha256": "d3849bcdf9d56c971adef8495baf74f615a746f9194004fac4c7f62557cdec22",
+  "bytes": 5957
  },
  {
   "path": "prophet/model_paper.py",
@@ -266,7 +266,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "921e88fce8effb88d08885d79cf2999efdac46ddf9899e73413e846d694b771b",
+  "sha256": "53bf96c00dd3672429fa5d02c9d7648b2ea428cb308a0f0f308a45b086c2a746",
   "bytes": 8895
  },
  {
@@ -321,8 +321,8 @@
  },
  {
   "path": "prophet/static/app.js",
-  "sha256": "60fab5ca83770cb3d4d1b3f2f095c21324ffa7e2a5bcf06987f1cd6bfdbd3c77",
-  "bytes": 37519
+  "sha256": "dc2991db10ccbd9c6a4f03efa35974022baa820baa176565f0f5bc878453ec95",
+  "bytes": 37742
  },
  {
   "path": "prophet/static/decision.js",
@@ -341,18 +341,18 @@
  },
  {
   "path": "prophet/static/index.html",
-  "sha256": "e5a821cfffa92b9d9e5a319bf645c6489ec5b1698fe294764072c9e75124b286",
-  "bytes": 21853
+  "sha256": "55094f142a6109ef8538389c649985c65d12069fc575d723b231cd8836c54f0d",
+  "bytes": 22058
  },
  {
   "path": "prophet/static/livescreen.html",
-  "sha256": "2a743e16e2a148dfcc182e99359e7aecd3fe73f349786bc56749d5c2c6ecc579",
-  "bytes": 4845
+  "sha256": "25ee0435b87c39ab405ca042fa1526a1698a325a79e0215de5cc55666bd0ab45",
+  "bytes": 5793
  },
  {
   "path": "prophet/static/livescreen.js",
-  "sha256": "a1450bdf6be107d5aef416a34200155220c0558d3185b570e62268e3805660af",
-  "bytes": 5038
+  "sha256": "9bb3e6d9991873b8dfd42db40566cabfec5da5dff3fe774c59b44751db9dd6f3",
+  "bytes": 5667
  },
  {
   "path": "prophet/static/login.html",
@@ -466,7 +466,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "69788a7908663a92ada21155389f8cb88cc161a4591bd18a87e7298fc8aa7670",
+  "sha256": "c0571d0b6a796b5cfaa6adde7357914b62b7b0b1e4675ca74475528efeef0b00",
   "bytes": 897
  },
  {

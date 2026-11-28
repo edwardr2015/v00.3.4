@@ -43,10 +43,21 @@ async function tick(){
     ['Main $1,000 paper',s.main?`${money(s.main.balance)} · net ${money(s.main.net)}`:'—']];
   $('ls-accounts').replaceChildren(...rows.map(([a,b])=>{const r=document.createElement('div');r.className='ls-row';const x=document.createElement('span');x.textContent=a;const y=document.createElement('b');y.textContent=b;r.append(x,y);return r;}));
   if(lastWins!=null&&wins>lastWins)celebrate();lastWins=wins;
+  meter(s);
   draw(s);
+}
+function meter(s){
+  const pos=p=>`${Math.round((1-Math.min(.99,Math.max(.01,p)))*100)}%`;   // UP at the top, DOWN at the bottom
+  const bot=s.meter,mkt=s.market_up;
+  $('m-bot').hidden=bot==null;$('m-mkt').hidden=mkt==null;
+  if(bot!=null)$('m-bot').style.top=`calc(${pos(bot)} - 2px)`;
+  if(mkt!=null)$('m-mkt').style.top=`calc(${pos(mkt)} - 1px)`;
+  const say=p=>p==null?'—':p>=.5?`UP ${Math.round(p*100)}%`:`DOWN ${Math.round((1-p)*100)}%`;
+  $('m-lbl').textContent=`Bot: ${say(bot)} · Market: ${say(mkt)}`;
 }
 function celebrate(){const w=$('ls-win');w.hidden=false;WinSound.play(20).catch(()=>{});setTimeout(()=>{w.hidden=true;},6000);}
 WinSound.onChange(on=>{$('ls-sound').textContent=on?'🔊 Win sound on':'🔊 Enable win sound';});
 $('ls-sound').onclick=()=>WinSound.unlock();$('ls-test').onclick=async()=>{await WinSound.unlock();celebrate();};
 $('ls-win').onclick=()=>{$('ls-win').hidden=true;WinSound.stop();};
+if(new URLSearchParams(location.search).get('stream')==='1')document.body.classList.add('stream');
 tick();setInterval(tick,1000);window.addEventListener('resize',()=>tick());

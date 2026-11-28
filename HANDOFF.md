@@ -107,3 +107,6 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 - prophet/fastfav.py: fast_scalp (take profit after both fees / reversal / 97c late, re-entry) and fast_hold; live trigger from feeds.live_brti: |gap|>=$30, 15 s move>=$5 same way, 60-165 s, ask 70-85c. Audit reconciles, brain ranks, sheet "Fast Favourite".
 - prophet/livescreen.py + static/livescreen.*: /live and /api/live-screen (round history from feed_ticks).
 - Stream Reader is separate: stream-reader/ and release/stream-reader.zip.
+
+## 2.6.1 (build 30)
+- livescreen._meter: settlement_model.probability with live price, live 1 s vol (vol_scale=1) and live locked closing seconds; market_up = book mid. /live?stream=1.

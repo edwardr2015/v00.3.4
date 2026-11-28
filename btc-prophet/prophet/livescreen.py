@@ -58,6 +58,10 @@ def snapshot(store, db, now=None):
     seq = real_results or scalp_results
     st = streaks(["WIN" if p > 0 else "LOSS" for p in seq], "WIN", "LOSS")
     main = unified.summary(db, now) if _table(db, "unified_account") else None
+    meter = None
+    if price and opening and end and _table(db, "feed_ticks"):
+        meter = _meter(db, now, start, end, opening, price)
+    market_up = (up_bid + up_ask) / 2 if up_bid is not None and up_ask is not None else None
     history = []
     if start and _table(db, "feed_ticks"):
         b = feeds.basis(db)
@@ -65,7 +69,7 @@ def snapshot(store, db, now=None):
             "SELECT time, consensus FROM feed_ticks WHERE time>=? AND time<=? AND consensus IS NOT NULL ORDER BY time",
             (int(start), int(now)))]
     return dict(
-        now=now, slug=slug, history=history[::2] if len(history) > 160 else history, start=start, end=end, left=(end - now) if end else None, price_to_beat=opening,
+        now=now, meter=meter, market_up=market_up, slug=slug, history=history[::2] if len(history) > 160 else history, start=start, end=end, left=(end - now) if end else None, price_to_beat=opening,
         live_price=price, gap=(price - opening) if price and opening else None, up_bid=up_bid, up_ask=up_ask,
         decision=decision, position=position, live_mode=live.mode(store),
         real=dict(cash=ledger["cash"], pnl=ledger["pnl"], trades=ledger["trades"], wins=ledger["wins"], losses=ledger["losses"]),
@@ -73,3 +77,28 @@ def snapshot(store, db, now=None):
         streak=dict(current=st["length"] if st.get("current") == "WIN" else 0, longest=st["longest"]["WIN"]),
         main=dict(balance=main["balance"], net=main["all_time"]["net"], played=main["all_time"]["played"],
                   wins=main["all_time"]["wins"]) if main else None)
+
+
+def _meter(db, now, start, end, opening, price):
+    """Live chance of UP from the official settlement rule, using live exchange prices and their own
+    one-second volatility over the last 15 minutes. Same rule the fast-favourite accounts read."""
+    import math
+    from . import fresh, settlement_model
+    rows = [r[0] for r in db.execute(
+        "SELECT consensus FROM feed_ticks WHERE time>=? AND time<=? AND consensus IS NOT NULL ORDER BY time",
+        (int(now) - 900, int(now)))]
+    if len(rows) < 120:
+        return None
+    rets = [math.log(b / a) for a, b in zip(rows, rows[1:]) if a and b]
+    sigma1 = math.sqrt(sum(r * r for r in rets) / len(rets)) if rets else None
+    if not sigma1:
+        return None
+    left = end - now
+    fixed = ()
+    if left <= settlement_model.WINDOW:
+        lo, hi = end - settlement_model.WINDOW, now + 1
+        secs = fresh._live_seconds(db, lo, hi)
+        if secs:
+            fixed = [sum(secs.values()) / len(secs)]
+    # vol_scale=1: this volatility is measured on the live feeds themselves, so it needs no correction
+    return settlement_model.probability(price, opening, sigma1 * math.sqrt(15), left, fixed, vol_scale=1.0)

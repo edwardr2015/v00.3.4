@@ -552,3 +552,6 @@ function showResult(last,celebrate){
 
 // 2.5: in lean mode the retired research panels are hidden (they return when research is switched back on).
 (async()=>{try{const st=await getJSON('/api/state');if(st.lean)document.querySelectorAll('.research-only').forEach(el=>el.hidden=true);}catch(e){}})();
+
+// Show the running version (from the update checker) in the sidebar.
+(async()=>{try{const v=await getJSON('/api/remote/status');$('rail-version').textContent=(v.release||'').replace('ai-btc-prophet-','');}catch(e){}})();

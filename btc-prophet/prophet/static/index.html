@@ -10,11 +10,11 @@
   <script defer src="/static/v2.js?v=2.5.0"></script>
 </head>
 <body>
-<aside class="rail"><a class="brand-icon" href="/" aria-label="Prophet home">₿</a><span class="rail-active" title="Research dashboard">◫</span><span class="rail-bottom">0.3.23</span></aside>
+<aside class="rail"><a class="brand-icon" href="/" aria-label="Prophet home">₿</a><span class="rail-active" title="Research dashboard">◫</span><span class="rail-bottom" id="rail-version">2.6</span></aside>
 <div class="shell">
   <header><div class="wordmark">PROPHET<span>AI BTC RESEARCH TERMINAL</span></div><div class="header-right"><span class="pill">PAPER MODE</span><span id="clock">—</span></div></header>
   <main>
-    <div class="heading"><div><h1>BTC Prophet</h1><p>Adaptive paper research</p></div><div class="dashboard-links"><button class="button" id="open-research-results" type="button" aria-haspopup="dialog">Research Results</button><a id="export" class="button" href="/reports/excel" target="_blank" rel="noopener" aria-label="Export Excel (opens in a new tab)">Export Excel</a><button class="button subtle" id="settings">⚙ <span>Settings</span></button></div></div>
+    <div class="heading"><div><h1>BTC Prophet</h1><p>Paper research · real money only when switched on</p></div><div class="dashboard-links"><button class="button" id="open-research-results" type="button" aria-haspopup="dialog">Research Results</button><a class="button primary" href="/live" target="_blank" rel="noopener">Live screen</a><a class="button" href="/remote" target="_blank" rel="noopener">Phone page</a><a id="export" class="button" href="/reports/excel" target="_blank" rel="noopener" aria-label="Export Excel (opens in a new tab)">Export Excel</a><button class="button subtle" id="settings">⚙ <span>Settings</span></button></div></div>
     <div class="research-status"><span id="feed-indicator" role="status" class="feed-indicator">Refreshing</span><span id="notice" role="status">Starting paper research</span><button class="button" id="toggle-paper" type="button" disabled>Pause paper</button></div>
     <section class="stats" aria-label="Market overview">
       <article class="stat"><div class="stat-label"><span class="coin">₿</span> BTC / USD <span class="tiny-tag">SETTLEMENT REFERENCE</span></div><div class="big-price" id="reference-price">—</div><div class="stat-foot" id="reference-age">Waiting for verified reference data</div></article>
