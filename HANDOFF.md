@@ -110,3 +110,6 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 
 ## 2.6.1 (build 30)
 - livescreen._meter: settlement_model.probability with live price, live 1 s vol (vol_scale=1) and live locked closing seconds; market_up = book mid. /live?stream=1.
+
+## 2.6.2 (build 31)
+- fastfav opening_gap: 5-25 s, |live-ptb|>=$40, ask<=70c, hold; fast_calls logs every call + right/wrong. Sim (ideas.py): $40/70c +8.9c/$1 on 132 (earlier +29c, later -8c, unstable); lock-in idea dead (3 opportunities in 5,100).

@@ -90,7 +90,7 @@ def test_scalp_reversal_exit_and_settlement_and_books_balance(tmp_path):
         assert checks["Test account fast_scalp reconciles"]["status"] == "PASS"
         assert checks["Test account fast_hold reconciles"]["status"] == "PASS"
         names = {a["rule"] for a in fastfav.accounts(db)}
-        assert names == {"fast_scalp", "fast_hold"}
+        assert names == {"fast_scalp", "fast_hold", "opening_gap"}
 
 
 def test_live_screen_endpoint_and_page(tmp_path):
@@ -101,3 +101,28 @@ def test_live_screen_endpoint_and_page(tmp_path):
         assert c.get("/live").status_code == 200
         s = c.get("/api/live-screen").json()
         assert s["decision"]["text"] == "WAITING" and s["real"]["cash"] == 50 and s["live_mode"] == "OFF"
+
+
+def test_opening_gap_logs_every_call_and_trades_only_when_cheap(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {990: 60050.0, 1015: 60050.0})             # live $50 above the line at 0:15
+        obs(db, 1015, book(.58, .60))                              # UP still 60c: trade
+        t = trades(db, "opening_gap")
+        assert len(t) == 1 and t[0]["side"] == "UP" and t[0]["cost"] <= 3
+        obs(db, 1020, book(.58, .60))                              # one call per round
+        assert len(trades(db, "opening_gap")) == 1
+        db.execute("INSERT INTO verified_markets VALUES ('r',1000,1300,'DOWN',60000,59990,1310,'f','{}')")
+        fastfav.settle(db, 1320)
+        c = fastfav.calls(db)["opening_gap"]
+        assert c == dict(calls=1, right=0, traded=1, traded_right=0)   # the bot was wrong, and it is recorded
+        assert trades(db, "opening_gap")[0]["pnl"] < 0
+
+
+def test_opening_gap_call_logged_but_not_traded_when_expensive(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {990: 59940.0, 1015: 59940.0})             # $60 below
+        obs(db, 1015, book(.10, .12))                              # DOWN costs 90c: no trade, call still logged
+        assert not trades(db, "opening_gap")
+        assert db.execute("SELECT side, traded FROM fast_calls").fetchone()[:] == ("DOWN", 0)

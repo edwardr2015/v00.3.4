@@ -19,7 +19,9 @@ GAP, MOVE, LOOKBACK = 30.0, 5.0, 15
 WINDOW = (60, 165)
 BAND = (.70, .85)
 LATE_SECONDS, LATE_PRICE = 15, .97
+OPEN_WINDOW, OPEN_GAP, OPEN_CAP = (5, 25), 40.0, .70
 ACCOUNTS = {
+    "opening_gap": ("Opening gap", "First 25 s: live BTC $40+ away from the price to beat (an average) · buy that side ≤70¢ · holds"),
     "fast_scalp": ("Fast favourite · take any profit", "Live BTC $30+ past the line and moving · 70–85¢ · sells at first profit after fees, on reversal or at 97¢+ late · may re-enter"),
     "fast_hold": ("Fast favourite · hold", "Same entry · holds to the official result"),
 }
@@ -33,7 +35,10 @@ def initialize(db):
             id INTEGER PRIMARY KEY, rule TEXT NOT NULL, slug TEXT NOT NULL, end REAL NOT NULL, side TEXT NOT NULL,
             time REAL NOT NULL, price REAL NOT NULL, quantity REAL NOT NULL, cost REAL NOT NULL,
             status TEXT NOT NULL CHECK(status IN ('OPEN','SOLD','SETTLED')), exit_reason TEXT, closed REAL,
-            exit_price REAL, proceeds REAL, pnl REAL, outcome TEXT, details TEXT NOT NULL);""")
+            exit_price REAL, proceeds REAL, pnl REAL, outcome TEXT, details TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS fast_calls (
+            rule TEXT NOT NULL, slug TEXT NOT NULL, end REAL NOT NULL, time REAL NOT NULL, side TEXT NOT NULL,
+            gap REAL, price REAL, traded INTEGER NOT NULL, outcome TEXT, right INTEGER, PRIMARY KEY(rule, slug));""")
 
 
 def _fee(theta, p):
@@ -76,7 +81,8 @@ def observe(db, slug, now, details, book, terms, mode):
     bid = {"UP": up_bid, "DOWN": round(1 - up_ask, 4)}
     live = _live(db, now)
     elapsed, left = now - start, end - now
-    for rule in ACCOUNTS:
+    _opening_gap(db, slug, now, start, end, elapsed, opening, live, ask, theta)
+    for rule in ("fast_scalp", "fast_hold"):
         open_ = db.execute("SELECT * FROM fast_trades WHERE rule=? AND slug=? AND status='OPEN'", (rule, slug)).fetchone()
         if open_ and rule == "fast_scalp":
             side, b = open_["side"], bid[open_["side"]]
@@ -117,7 +123,47 @@ def observe(db, slug, now, details, book, terms, mode):
         db.execute("UPDATE fast_accounts SET balance=round(balance-?,10) WHERE rule=?", (cost, rule))
 
 
+def _opening_gap(db, slug, now, start, end, elapsed, opening, live, ask, theta):
+    """Every round: the bot's call in the first 25 s is logged (right or wrong); it trades only if cheap enough."""
+    rule = "opening_gap"
+    if not OPEN_WINDOW[0] <= elapsed <= OPEN_WINDOW[1] or live is None or not opening:
+        return
+    if db.execute("SELECT 1 FROM fast_calls WHERE rule=? AND slug=?", (rule, slug)).fetchone():
+        return
+    gap = live - opening
+    if abs(gap) < OPEN_GAP:
+        return
+    side = "UP" if gap > 0 else "DOWN"
+    p = ask[side]
+    traded = 0
+    balance = _balance(db, rule, now)
+    if .05 < p <= OPEN_CAP and balance >= STAKE:
+        per_share = p + _fee(theta, p)
+        qty = math.floor(STAKE / per_share * 100) / 100
+        if qty > 0:
+            cost = round(qty * per_share, 6)
+            db.execute("""INSERT INTO fast_trades(rule,slug,end,side,time,price,quantity,cost,status,details)
+                VALUES (?,?,?,?,?,?,?,?,'OPEN',?)""", (rule, slug, end, side, now, p, qty, cost,
+                                                      json.dumps(dict(gap=gap, elapsed=elapsed, opening=opening))))
+            db.execute("UPDATE fast_accounts SET balance=round(balance-?,10) WHERE rule=?", (cost, rule))
+            traded = 1
+    db.execute("INSERT INTO fast_calls VALUES (?,?,?,?,?,?,?,?,NULL,NULL)", (rule, slug, end, now, side, gap, p, traded))
+
+
+def calls(db):
+    """How often the bot's own calls were right, traded or not."""
+    rows = db.execute("SELECT * FROM fast_calls WHERE outcome IS NOT NULL").fetchall()
+    out = {}
+    for r in rows:
+        d = out.setdefault(r["rule"], dict(calls=0, right=0, traded=0, traded_right=0))
+        d["calls"] += 1; d["right"] += r["right"]; d["traded"] += r["traded"]; d["traded_right"] += r["right"] and r["traded"]
+    return out
+
+
 def settle(db, now):
+    db.execute("""UPDATE fast_calls SET outcome=(SELECT v.outcome FROM verified_markets v WHERE v.slug=fast_calls.slug
+        AND v.verified_at<=?), right=(SELECT (v.outcome=fast_calls.side) FROM verified_markets v WHERE v.slug=fast_calls.slug
+        AND v.verified_at<=?) WHERE outcome IS NULL""", (now, now))
     for t in db.execute("""SELECT t.*, v.outcome AS verified FROM fast_trades t JOIN verified_markets v ON v.slug=t.slug
             WHERE v.verified_at<=? AND (t.status='OPEN' OR (t.status='SOLD' AND t.outcome IS NULL))""", (now,)).fetchall():
         if t["status"] == "OPEN":
@@ -141,7 +187,10 @@ def accounts(db):
             if r["status"] == "SOLD":
                 exits[r["exit_reason"]] = exits.get(r["exit_reason"], 0) + 1
         saved = sum(1 for r in rows if r["status"] == "SOLD" and r["outcome"] and r["outcome"] != r["side"] and r["pnl"] > 0)
-        out.append(dict(rule=rule, name=name, describe=describe, start=STARTING_CASH, stake=STAKE,
+        c = calls(db).get(rule)
+        if c:
+            describe = describe + f" · its calls right {c['right']}/{c['calls']}"
+        out.append(dict(rule=rule, name=name, describe=describe, calls=c, start=STARTING_CASH, stake=STAKE,
                         balance=acct["balance"] if acct else STARTING_CASH, trades=len(pnl),
                         wins=sum(p > 0 for p in pnl), losses=sum(p <= 0 for p in pnl), net=round(sum(pnl), 4),
                         exits=exits, would_have_lost_but_won=saved,

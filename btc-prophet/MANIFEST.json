@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "bf4807385a0b492cda61a4120a160a2dc3f1d722b66924311ff6a923bdadcc25",
-  "bytes": 29470
+  "sha256": "3b03e5ed97592f006ff31d9464de9e7a9a9b2f036f2ad780fca59b6c7ab5e797",
+  "bytes": 29724
  },
  {
   "path": "Start Prophet.command",
@@ -81,7 +81,7 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "456a1321c422f8bcaf7ed0f9d82d9430dff769f0b42810bee3fb0a8f49fcf084",
+  "sha256": "4382842c4d8af3ff699d7e19f256d96b286fb162c28e0a113ec3363e053ab1ee",
   "bytes": 52525
  },
  {
@@ -151,8 +151,8 @@
  },
  {
   "path": "prophet/fastfav.py",
-  "sha256": "383927a7d39a6c42f58f3f074f6a4df6940b955967a38f901de8d67282926804",
-  "bytes": 7724
+  "sha256": "2be5deb912071a251cdcddb697a5f2684d29da73f9c2e92030530ae2fd17be15",
+  "bytes": 10571
  },
  {
   "path": "prophet/feed_check.py",
@@ -266,7 +266,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "53bf96c00dd3672429fa5d02c9d7648b2ea428cb308a0f0f308a45b086c2a746",
+  "sha256": "d3ea1beb9ab49c98ba0591f43f463d43baf7a7c18ed5512803f0962cb933a892",
   "bytes": 8895
  },
  {
@@ -466,7 +466,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "c0571d0b6a796b5cfaa6adde7357914b62b7b0b1e4675ca74475528efeef0b00",
+  "sha256": "7ad6f37ba0a614d57dad7adc353f0c7e5e27aa6717d83fd405962c897bac0bf4",
   "bytes": 897
  },
  {
@@ -641,8 +641,8 @@
  },
  {
   "path": "tests/test_fastfav.py",
-  "sha256": "dc5466bed34414447096c75bc730ede0b66223825c3708b90a0ac1ae386cb8b7",
-  "bytes": 5056
+  "sha256": "a37b3aa88c36132d8e0cfbfe7d4dfd4fb0fd95225f847d6e4f6a392b3cd8b12d",
+  "bytes": 6467
  },
  {
   "path": "tests/test_history.py",

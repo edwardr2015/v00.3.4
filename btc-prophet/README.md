@@ -126,6 +126,9 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.2
+- Opening gap paper account: in the first 25 s, if live BTC is $40+ away from the price to beat (which is a one-minute average), buy that side at 70c or less and hold. Every call is logged right or wrong, traded or not ("its calls right X/Y").
+
 ## 2.6.1
 - Live screen meter: a live UP/DOWN chance bar (white = our bot from the official rule with live prices, gold = the market). Stream mode: /live?stream=1 hides the buttons (for OBS).
 - Dashboard: Live screen and Phone page buttons; sidebar shows the running version.
