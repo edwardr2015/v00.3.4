@@ -37,7 +37,7 @@ async function tick(){
   $('x-shares').textContent=p?`${p.side} · ${(+p.shares).toFixed(2)}`:'—';$('x-entry').textContent=p?cents(p.entry):'—';$('x-now').textContent=p?cents(p.now):'—';
   const pl=p&&p.now!=null&&p.entry!=null?(p.now-p.entry)*p.shares:(p?p.pnl:null);$('x-pl').textContent=money(pl);tone($('x-pl'),pl);
   $('s-cur').textContent=s.streak.current;$('s-long').textContent=s.streak.longest;
-  const rows=[['Real money',s.real.trades?`${money(s.real.cash)} · ${s.real.wins}W ${s.real.losses}L`:'not trading'],
+  const rows=[['Sim book (what real money would do)',s.sim?`${money(s.sim.cash)} · ${s.sim.wins}W ${s.sim.losses}L · ${money(s.sim.pnl)}`:'—'],['Real money',s.real.trades?`${money(s.real.cash)} · ${s.real.wins}W ${s.real.losses}L`:'not trading'],
     ['Fast favourite · take profit',s.scalp?`${money(s.scalp.balance)} · ${s.scalp.wins}W ${s.scalp.losses}L · ${money(s.scalp.net)}`:'—'],
     ['Fast favourite · hold',s.hold?`${money(s.hold.balance)} · ${s.hold.wins}W ${s.hold.losses}L · ${money(s.hold.net)}`:'—'],
     ['Adaptive · danger exit',s.adaptive?`${money(s.adaptive.balance)} · ${s.adaptive.wins}W ${s.adaptive.losses}L · today ${money(s.adaptive.today)} (at $25 trades ${money(s.adaptive.today*25/3)})`:'—'],
@@ -51,6 +51,9 @@ async function tick(){
   $('v-level').textContent=v?(icon[v.level]||'')+v.level:'—';$('v-level').className=v?v.level:'';
   $('v-move').textContent=v?`BTC moves about $${v.move.toFixed(0)} per 5 min`+(v.rank!=null?` · wilder than ${Math.round(v.rank*100)}% of today`:''):'—';
   $('v-note').textContent=v?v.note+(v.lead_moves!=null?` · lead now ${v.lead_moves} typical moves`:''):'Waiting for 2 minutes of live prices';
+  const tag={TREND:'TREND',LOOK:'LOOK FOR',CAUTION:'CAUTION',WATCH:'WATCH',PATH:'PATH'};
+  $('ls-read').replaceChildren(...(s.market_read||[]).map(l=>{const d=document.createElement('div');d.className='ls-line';
+    const t=document.createElement('span');t.className='ls-tag '+l.kind;t.textContent=tag[l.kind]||l.kind;const x=document.createElement('span');x.textContent=l.text;d.append(t,x);return d;}));
   meter(s);
   draw(s);
 }

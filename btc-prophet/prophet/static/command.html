@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Command Center</title><link rel="stylesheet" href="/static/style.css">
+<style>
+:root{--bg:#070b12;--card:#0e1522;--line:#1f2b3d;--gold:#e8b45a;--up:#2fd08a;--down:#ff5d73;--muted:#8796ab;--text:#eef3fa;--amber:#ffc04d;--blue:#8fd0ff}
+body.cc{background:radial-gradient(ellipse at 50% -20%,#16233a 0,transparent 55%),var(--bg);color:var(--text);margin:0;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.cc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);background:#0a111ccc}
+.cc-brand{font-weight:800;letter-spacing:3px;font-size:18px}.cc-brand b{color:var(--gold)}.cc-brand small{display:block;font-size:11px;letter-spacing:1px;color:var(--muted);font-weight:500}
+.cc-links a{margin-left:6px}
+.cc-wrap{padding:16px 22px;display:grid;gap:16px;max-width:1500px;margin:0 auto}
+.cc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cc-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.cc-stat span{display:block;font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.cc-stat strong{font-size:22px;font-variant-numeric:tabular-nums}.cc-stat small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.cc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.cc-card h2{margin:0 0 4px;font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.cc-card p.sub{margin:0 0 10px;color:var(--muted);font-size:13px}
+.cc-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.cc-table th{text-align:left;font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cc-table td{padding:7px 8px;border-bottom:1px solid #18222f;vertical-align:top}.cc-table tr:last-child td{border:0}
+.cc-table td.num{text-align:right;white-space:nowrap}.cc-scroll{overflow-x:auto}
+.cc-table tr.active td{background:#14301f}.cc-table td small{display:block;color:var(--muted);font-size:12px}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:6px;padding:3px 7px;background:#1b2433;color:#c9d3e2;white-space:nowrap}
+.tag.PROVEN,.tag.ok,.tag.USE,.tag.PASS{background:#14532f;color:#7ff0b8}.tag.LOSING,.tag.FAIL,.tag.no{background:#5a1622;color:#ff8b9b}
+.tag.WARN,.tag.CAUTION{background:#4a3410;color:var(--amber)}.tag.INFO,.tag.TREND{background:#12324a;color:var(--blue)}
+.tag.WATCH{background:#2a2440;color:#c7b8ff}.tag.IGNORE{background:#1b2433;color:#7d8aa0}.tag.LOOK{background:#14532f;color:#7ff0b8}.tag.PATH{background:#3a3020;color:var(--gold)}
+.bar{height:8px;border-radius:4px;background:#1b2433;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--gold)}
+.up{color:var(--up)}.down{color:var(--down)}
+.cc-list{margin:0;padding-left:18px;line-height:1.5}.cc-list li{margin:3px 0}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #18222f}.check:last-child{border:0}
+.check b{font-size:18px;line-height:1}.check small{display:block;color:var(--muted)}
+.cc-big{font-size:26px;font-weight:900;letter-spacing:1px}
+.cc-switch button{margin:6px 6px 0 0}.cc-switch button.on{background:var(--gold);color:#111}
+details.cc-more summary{cursor:pointer;color:var(--muted);padding:8px 0;font-size:13px}
+.cc-rules td:nth-child(5){min-width:260px}
+@media(max-width:600px){.cc-grid{grid-template-columns:1fr}.cc-wrap{padding:12px}.cc-top{padding:12px}
+  .cc-brand{font-size:15px}.cc-stat strong{font-size:18px}
+  .cc-paths th:nth-child(6),.cc-paths td:nth-child(6),.cc-paths th:nth-child(8),.cc-paths td:nth-child(8),
+  .cc-paths th:nth-child(9),.cc-paths td:nth-child(9),.cc-paths td:first-child small{display:none}
+  .cc-paths td,.cc-paths th{padding:6px 4px;font-size:13px}
+  .cc-rules th:nth-child(3),.cc-rules td:nth-child(3),.cc-rules th:nth-child(5),.cc-rules td:nth-child(5){display:none}}
+</style>
+<script defer src="/static/command.js?v=2.6.7c"></script></head>
+<body class="cc">
+<div class="cc-top"><div class="cc-brand">₿ BTC <b>PROPHET</b> COMMAND CENTER<small id="cc-version">—</small></div>
+  <div class="cc-links"><a class="button" href="/live">Live screen</a><a class="button" href="/remote">Phone page</a><a class="button" href="/">Dashboard</a></div></div>
+<div class="cc-wrap">
+  <div class="cc-stats">
+    <div class="cc-stat"><span>Real money</span><strong id="s-live">—</strong><small id="s-live-note">—</small></div>
+    <div class="cc-stat"><span>Following</span><strong id="s-follow" style="font-size:17px">—</strong><small>Real money copies this path</small></div>
+    <div class="cc-stat"><span>Bot cash (real)</span><strong id="s-cash">—</strong><small id="s-cash-note">—</small></div>
+    <div class="cc-stat"><span>Since go-live</span><strong id="s-pnl">—</strong><small id="s-wl">—</small></div>
+    <div class="cc-stat"><span>Sim book (background)</span><strong id="s-sim">—</strong><small id="s-sim-note">What real money would be doing</small></div>
+    <div class="cc-stat"><span>Win streak</span><strong id="s-streak">—</strong><small>Since go-live (resets each session)</small></div>
+    <div class="cc-stat"><span>System audit</span><strong id="s-audit" style="font-size:17px">—</strong><small>pass · warn · fail · info</small></div>
+  </div>
+
+  <div class="cc-card"><h2>Logic paths · which one is in charge</h2>
+    <p class="sub">Every strategy trades on paper every round. Ranked by proof, then by profit after a safety margin. The green row is what real money follows in AUTO. "At $3" is what it would have made or lost with $3 per trade; "Share" is its slice of all paper profit (attribution index).</p>
+    <div class="cc-scroll"><table class="cc-table cc-paths"><thead><tr><th>Path</th><th>Status</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Per $1</th><th class="num">95% range</th><th class="num">At $3</th><th>Share</th><th class="num">Streak</th></tr></thead><tbody id="t-paths"></tbody></table></div>
+    <div class="cc-switch"><button class="button" data-f="auto">AUTO (best proven path)</button><button class="button" data-f="selective">Pin: Selective</button><button class="button" data-f="adaptive">Pin: Adaptive</button><small id="f-msg" style="color:var(--muted)"></small></div>
+  </div>
+
+  <div class="cc-grid">
+    <div class="cc-card"><h2>Can it go live?</h2><p class="sub">Each step, and how to clear it.</p><div id="t-check"></div></div>
+    <div class="cc-card"><h2>Market read · right now</h2><p class="sub">What the master sheet sees this round.</p><div id="t-read"></div></div>
+  </div>
+
+  <div class="cc-card"><h2>Master sheet · when to use caution and when not to trade</h2>
+    <p class="sub">Everything the research found. USE = acts on it, WATCH = shown and logged, IGNORE = tested, no effect. Live check = how often it has been right here since logging started.</p>
+    <div class="cc-scroll"><table class="cc-table cc-rules"><thead><tr><th>Status</th><th>Rule</th><th>Look for</th><th>What the bot does</th><th>Evidence</th><th>Live check</th></tr></thead><tbody id="t-rules"></tbody></table></div></div>
+
+  <div class="cc-grid">
+    <div class="cc-card"><h2>Flags · what each one needs</h2><p class="sub">FAIL needs action. WARN is worth a look. INFO clears by itself with more data.</p>
+      <div class="cc-scroll"><table class="cc-table"><thead><tr><th></th><th>Check</th><th>What clears it</th></tr></thead><tbody id="t-flags"></tbody></table></div>
+      <details class="cc-more"><summary id="t-info-sum">INFO</summary><div class="cc-scroll"><table class="cc-table"><tbody id="t-info"></tbody></table></div></details></div>
+    <div class="cc-card"><h2>How it decides and reverts</h2><ul class="cc-list" id="t-revert"></ul>
+      <h2 style="margin-top:14px">Rules set for real money</h2><ul class="cc-list" id="t-rules-set"></ul></div>
+  </div>
+
+  <div class="cc-card"><h2>What is running</h2><div class="cc-scroll"><table class="cc-table"><tbody id="t-models"></tbody></table></div></div>
+</div>
+</body></html>

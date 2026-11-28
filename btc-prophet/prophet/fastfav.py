@@ -16,8 +16,8 @@ BIG JUMP (2.6.3) When live Bitcoin jumps $25+ in 10 seconds, buy the side it jum
 
 2.6.4   G30 wide (70-92c, hold). Opening gap now LOGS calls only (it lost money in testing). No new buys in
         the last 60 s and never above 92c. ADAPTIVE: copies a trade from whichever path is working lately
-        (recent result per $1 minus a safety margin must be above zero; until a path has 30 trades the
-        backtest result stands in). "Adaptive" has the DANGER exit: in the last 60 s, if the projected
+        (recent result per $1 minus a safety margin must be above zero; since 2.6.6 a path needs 30 live
+        paper trades first, otherwise it sits out). "Adaptive" has the DANGER exit: in the last 60 s, if the projected
         official 60-second average is within $15 of the line (or past it), sell. "Adaptive · hold" holds,
         so the two show whether the danger exit saves money.
 
@@ -37,7 +37,7 @@ WIDE_BAND, MAX_PRICE, NO_BUY_LAST = (.70, .92), .92, 60
 DANGER_SECONDS, DANGER_GAP = 60, 15.0
 ADAPT_SOURCES = ("g30_wide", "big_jump", "fast_hold")
 ADAPT_WINDOW, ADAPT_MIN, ADAPT_HAIRCUT = 200, 30, 2.0
-ADAPT_PRIOR = {"g30_wide": .016, "big_jump": .06, "fast_hold": -.006}   # backtest profit per $1, used until 30 live trades
+ADAPT_PRIOR = {}   # 2.6.6: no backtest stand-in (unseen days showed it was too optimistic): a path needs 30 live trades
 ACCOUNTS = {
     "adaptive": ("Adaptive · danger exit", "Copies the path that is working lately (or sits out) · sells in the last 60 s if the projected average is within $15 of the line"),
     "adaptive_hold": ("Adaptive · hold", "Same picks · holds to the official result"),

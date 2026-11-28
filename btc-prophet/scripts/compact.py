@@ -23,6 +23,7 @@ RULES = [
     ("fresh_recorder", "time < :now - 21*86400", "recorder rows older than 21 days"),
     ("candles", "source='BRTI' AND time < :now - 30*86400", "BRTI seconds older than 30 days"),
     ("feed_ticks", "time < :now - 14*86400", "live-feed ticks older than 14 days"),
+    ("trades", "time < :now - 3600", "raw exchange trades (never read; 2.6.6 keeps one hour)"),
 ]
 
 

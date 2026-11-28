@@ -6,13 +6,13 @@
  },
  {
   "path": "README.md",
-  "sha256": "1948faf84bf4f7e418ca7f2f27644ee866f9ab44853bcd6229cc429339fee8e6",
-  "bytes": 31619
+  "sha256": "501f6758c1a63030ce081f0c3a08c7a88b1e0392ac7f833fd615d9db12c3968c",
+  "bytes": 33542
  },
  {
   "path": "Start Prophet.command",
-  "sha256": "515f48f9d08f01997f4fa9a158a12b6d7a69f9056f7507529eb98ee398a942aa",
-  "bytes": 6734
+  "sha256": "e957986a2d6b7049eb77c739e0b44dcd1240430a835c6d238cae2145c49a60f9",
+  "bytes": 6767
  },
  {
   "path": "docs/0.3.22-corrective-research.md",
@@ -81,13 +81,13 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "c5be1401d47dfdfa99308c109c7038b0a29c40291e05cf4663dd65d4271c8901",
-  "bytes": 52830
+  "sha256": "4f1a81d9a64ef7fb40a1b498a29469394a0f4d89bf747635bbd48dcf7d965d9e",
+  "bytes": 53895
  },
  {
   "path": "prophet/audit.py",
-  "sha256": "99ef68f00cf5f5bc263d66ed7bb99dce649cf7f53452f45103403c038dd4f1ae",
-  "bytes": 14522
+  "sha256": "a7c2a8146de80fb59ef5fa807ef6333f24909999b83cb91d968b812b9cc6d668",
+  "bytes": 15836
  },
  {
   "path": "prophet/auth.py",
@@ -113,6 +113,11 @@
   "path": "prophet/collector.py",
   "sha256": "09b6d7495e72867886b6e9b8bbe3daa1672fe18c208014b189ce5ceeb5c72ad1",
   "bytes": 15383
+ },
+ {
+  "path": "prophet/command.py",
+  "sha256": "c7e496e3d4d3fb22bb21ade51c7d073364536404204bbfc89520d3df8dfd947b",
+  "bytes": 6516
  },
  {
   "path": "prophet/competition.py",
@@ -151,8 +156,8 @@
  },
  {
   "path": "prophet/fastfav.py",
-  "sha256": "c386e5a68f025b5c49f917602a5e3a15da5b17fb3130b1ae7a3c4edeeeaa85e5",
-  "bytes": 19433
+  "sha256": "9bb82ee783a568babea7243bc04a062afd183ec835c0d532096efbdc0d35f8e7",
+  "bytes": 19448
  },
  {
   "path": "prophet/feed_check.py",
@@ -171,8 +176,8 @@
  },
  {
   "path": "prophet/fresh.py",
-  "sha256": "85bc5322f0d44b2c194625cdcb6bec93b031403707c07d8e6ddf345b41db113d",
-  "bytes": 18418
+  "sha256": "22041513bba3ef81d83e6723e3a0bdb330f0576d557a72bd847dc23327b9b949",
+  "bytes": 18606
  },
  {
   "path": "prophet/history.py",
@@ -211,13 +216,13 @@
  },
  {
   "path": "prophet/live.py",
-  "sha256": "af49620d8f4dc18bfd5b241a31329a34099ef31ab7f60d24e178dc02c818512b",
-  "bytes": 16994
+  "sha256": "e1b3e618a7b80ddc4004fa795c29a04cdf2ac5698995b46d3d6271c21f959beb",
+  "bytes": 23194
  },
  {
   "path": "prophet/livescreen.py",
-  "sha256": "f10e36b55ef130f9da54908e1a7166ca9f6b482496fbd8c8c49905b4823a0da8",
-  "bytes": 10490
+  "sha256": "9fea59517ad98d521353fdb28881ea86b4cd704a29a4a8e430bd45496fc7b222",
+  "bytes": 11022
  },
  {
   "path": "prophet/model_paper.py",
@@ -245,9 +250,19 @@
   "bytes": 20215
  },
  {
+  "path": "prophet/paths.py",
+  "sha256": "ea3acdad80aa7bc3c0be03cbbfa029ca9e3260f996308da968593c224716f413",
+  "bytes": 6189
+ },
+ {
   "path": "prophet/pattern_odds.py",
   "sha256": "4d45730032914e751c16ede902f9cd45b73fea01f6c8f4fec65ffe66dcf01d7c",
   "bytes": 9887
+ },
+ {
+  "path": "prophet/playbook.py",
+  "sha256": "67b145dbe284e9438aed69331ab74d85812b0f10c08948a7c31cd277d17b8487",
+  "bytes": 11966
  },
  {
   "path": "prophet/pooled_consensus.py",
@@ -266,7 +281,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "bb8f74b7f0d6f84b7258d3336edeec9e062d9be4fda7984c9d8305045702e170",
+  "sha256": "38a992cb4cbb741c3d8260ddf24ca64adf77f4aec13b1240752a4e4e61a72094",
   "bytes": 8895
  },
  {
@@ -315,6 +330,11 @@
   "bytes": 9698
  },
  {
+  "path": "prophet/simbook.py",
+  "sha256": "0671af47713dd2b637cd36b8adf103e3847a26c6993a8f8eb5ce6fb83e426b2e",
+  "bytes": 3424
+ },
+ {
   "path": "prophet/smart.py",
   "sha256": "772570179727747485ecb0dad4ba4d300687dc48c4639a483f6a4b4247ba79b0",
   "bytes": 8365
@@ -323,6 +343,16 @@
   "path": "prophet/static/app.js",
   "sha256": "dc2991db10ccbd9c6a4f03efa35974022baa820baa176565f0f5bc878453ec95",
   "bytes": 37742
+ },
+ {
+  "path": "prophet/static/command.html",
+  "sha256": "590c45185e8a8ff9c0028c77ae659fa492988447a6a5079f5b6694967f1fd914",
+  "bytes": 8493
+ },
+ {
+  "path": "prophet/static/command.js",
+  "sha256": "7baebea4a04f11c91ee179f29f7b6ed5ff0f1135afbaacef5d48e1c2eab134d5",
+  "bytes": 5290
  },
  {
   "path": "prophet/static/decision.js",
@@ -341,18 +371,18 @@
  },
  {
   "path": "prophet/static/index.html",
-  "sha256": "55094f142a6109ef8538389c649985c65d12069fc575d723b231cd8836c54f0d",
-  "bytes": 22058
+  "sha256": "f15c45e05c401c2c54695cacf79a714edeb8e7cef7ad3982c1ce001441e32e34",
+  "bytes": 22141
  },
  {
   "path": "prophet/static/livescreen.html",
-  "sha256": "25b3173ad8f5e9d5eac6be1f6f673a1fb0edbedc9870cb067c342ab44414d8e1",
-  "bytes": 6520
+  "sha256": "2fa68eb20bb0d01eec95f5dba489b74c90e0a4ab7b1b630c5390604f7c03562e",
+  "bytes": 7444
  },
  {
   "path": "prophet/static/livescreen.js",
-  "sha256": "edf25f501492c98351e03562e468bcb0a5c1e8569a79871b78d0b088bdc83876",
-  "bytes": 6806
+  "sha256": "8f4f31420e01c988e4f778416e9eeba80122329faa8d8a8e01ad9e5ab2b09e16",
+  "bytes": 7345
  },
  {
   "path": "prophet/static/login.html",
@@ -366,13 +396,13 @@
  },
  {
   "path": "prophet/static/remote.html",
-  "sha256": "0848d33eaad759d5e7b51a048af878f317f13f8732543f0469b2d8bc6ff4a8e7",
-  "bytes": 4576
+  "sha256": "94071864e2e1c547e1d02d1ce8b79ace4a77659e25abed2c070c0bae8717d0dc",
+  "bytes": 5074
  },
  {
   "path": "prophet/static/remote.js",
-  "sha256": "cb76ed19ea602c059588891fc037a8dad7e9f69a909dfdf32b9afaf93e3b4175",
-  "bytes": 8705
+  "sha256": "cfcd5968dff5aa8876a30e2736cdd53a5d6a78daf41af8e235c0930db1952386",
+  "bytes": 9845
  },
  {
   "path": "prophet/static/sounds/jackpot.mp3",
@@ -406,8 +436,8 @@
  },
  {
   "path": "prophet/store.py",
-  "sha256": "f5915f47aaaeaf79950b58f1b72bc293ed06f92f821c148105291cae11199729",
-  "bytes": 4820
+  "sha256": "da6796ebab1b7dfd057060c6d1369d5afac2f04eeb2d73ccae2b39f19467c3a3",
+  "bytes": 5019
  },
  {
   "path": "prophet/strategies.py",
@@ -431,8 +461,8 @@
  },
  {
   "path": "prophet/unified.py",
-  "sha256": "805782ec8d9982e4dedaf20b0789f97cd3f4d9143596c0bf9e4ef5dbe0f32fc4",
-  "bytes": 27722
+  "sha256": "7ab21166849861c089ab726de2c1e589722184365e5ed88b9cffb3d67886e128",
+  "bytes": 28894
  },
  {
   "path": "prophet/updates.py",
@@ -446,8 +476,8 @@
  },
  {
   "path": "prophet/v2reporting.py",
-  "sha256": "7f51db40e2682402dc244e273731e619cc8ce3a1d44b3e67b129f3db86e09689",
-  "bytes": 97409
+  "sha256": "640839c0cfe301f6927464d81c9f3fafb2758bb7c9a8934025b3a8e671d455e4",
+  "bytes": 98195
  },
  {
   "path": "prophet/v2risk.py",
@@ -466,7 +496,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "502f06e1a925db58568ebb71a0c3e84cd6815e0691f6406efa95a3c0bdb8c52e",
+  "sha256": "9dc2267801aa5c7986b4f18efa99f378f30cec6529fd3368b16456ce50424507",
   "bytes": 897
  },
  {
@@ -491,8 +521,8 @@
  },
  {
   "path": "scripts/compact.py",
-  "sha256": "c1b81bef85a73d67c9f5340b4971c53d575aac14b2fcf9ba0cf9a06cb2f4b328",
-  "bytes": 4094
+  "sha256": "eb0e2c306a03c4aac3b9ef5e9c80ed8fd798534fbf93f8a46348c865ed88a66d",
+  "bytes": 4190
  },
  {
   "path": "scripts/fetch_depth_sample.py",
@@ -606,8 +636,8 @@
  },
  {
   "path": "tests/test_compact.py",
-  "sha256": "5485049382e0dc755fad90347cab32ba37cb2b2bd3c0cdc82a5e2cd7511e1f1d",
-  "bytes": 4457
+  "sha256": "6ee086156eed31da7ad61cdb97b94c05b9f7a4104c7952e6d9f51817793d0a19",
+  "bytes": 4473
  },
  {
   "path": "tests/test_competition_repair.py",
@@ -626,8 +656,8 @@
  },
  {
   "path": "tests/test_dev16.py",
-  "sha256": "6f2bd2eb3e75b53221c11f33a78463bfe53a529f38fc436e1daab34a23e1ec7a",
-  "bytes": 10251
+  "sha256": "a67c87f2a766cd3a03221db5577342013eb6823ffbb9550654b953f314552e6c",
+  "bytes": 10707
  },
  {
   "path": "tests/test_dev17.py",
@@ -641,8 +671,8 @@
  },
  {
   "path": "tests/test_fastfav.py",
-  "sha256": "293cf9368fdce414daa2221cbd6c6744a5e78a8405b353ca92eded567d7b288f",
-  "bytes": 12993
+  "sha256": "9fd1c99aa438c17aa9d0f959a774cf80c237cee7b78ab1f32c09902381e2307d",
+  "bytes": 17706
  },
  {
   "path": "tests/test_history.py",
@@ -666,8 +696,8 @@
  },
  {
   "path": "tests/test_live.py",
-  "sha256": "59fcfe0b842a438bcc4da497f8936b01b52825ef825dfa1c431b156b210ac99a",
-  "bytes": 9187
+  "sha256": "0f4b3c2e8c303b62b793656690c1e861e9283d5fb954324645487e4d0ce23e15",
+  "bytes": 14448
  },
  {
   "path": "tests/test_model_paper.py",

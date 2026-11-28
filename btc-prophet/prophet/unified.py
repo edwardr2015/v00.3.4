@@ -183,6 +183,11 @@ def settle(db, now):
     db.execute("SAVEPOINT fast_settle")
     try:
         fastfav.settle(db, now)
+        try:
+            from . import playbook
+            playbook.settle(db, now)
+        except Exception as exc:  # noqa: BLE001 - the playbook must never stop the bot
+            log.warning("Playbook settle skipped: %s", exc)
         db.execute("RELEASE fast_settle")
     except Exception as exc:  # noqa: BLE001
         db.execute("ROLLBACK TO fast_settle")
@@ -283,6 +288,21 @@ def observe(db, slug, now, mode, model, raw_up, reason, details, book, terms, co
                 livescreen.volatility(db, now)          # one volatility sample per minute for the market-mood flag
         except Exception as exc:  # noqa: BLE001 - the flag must never stop the bot
             log.warning("Volatility sample skipped: %s", exc)
+        db.execute("SAVEPOINT playbook")
+        try:
+            from . import feeds as _feeds, livescreen as _ls, playbook
+            _px = _feeds.live_brti(db, now)
+            _open = details.get("opening_price")
+            _bot = _ls._meter(db, now, start, details["window_end"], _open, _px) if _px and _open else None
+            playbook.observe(db, slug, now, start, details["window_end"], _open, _px,
+                             book["bids"][0]["price"] if book.get("bids") else None,
+                             book["asks"][0]["price"] if book.get("asks") else None,
+                             _bot, _ls.volatility(db, now, record=False))
+            db.execute("RELEASE playbook")
+        except Exception as exc:  # noqa: BLE001 - the playbook must never stop the bot
+            db.execute("ROLLBACK TO playbook")
+            db.execute("RELEASE playbook")
+            log.warning("Playbook skipped %s: %s", slug, exc)
         try:
             brain.record(db, slug, now, start, dict(market=midpoint, main=up, settlement=settle_up.get("standard"),
                                                     settlement_live=settle_up.get("live")))

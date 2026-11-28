@@ -1,4 +1,10 @@
-"""Version 2.1 live trader: real orders on Polymarket US, following the Selective rule.
+"""Live trader: real orders on Polymarket US.
+
+2.6.7 AUTONOMY: by default real money follows AUTO: the best PROVEN paper path (paths.py: 30+ live paper
+trades and profit per $1 above zero after a safety margin). If that path stops qualifying it is dropped at
+once; if none qualifies the bot sits out. The owner can also pin it to the Selective rule or the Adaptive
+account. Going LIVE starts the real-money counters at zero and reads the actual Polymarket balance: the bot
+trades only with that balance plus its own winnings, never with money added later.
 
 Owner's rules (built in, not settings):
   * Bankroll $50 that the bot tracks itself; $3 per trade; it never adds money and never spends
@@ -51,6 +57,8 @@ def set_mode(store, value, reason):
         raise ValueError("Run the key setup first (scripts/setup_live.py)")
     if value == "LIVE" and convention(store) is None:
         raise ValueError("Run the test order step first so the DOWN price convention is confirmed")
+    if value == "LIVE" and mode(store) != "LIVE":
+        store.put("live_start", dict(time=time.time(), balance=None, seen=None))   # counters start at zero
     path = folder(store) / "live-mode"
     path.write_text(value)
     os.chmod(path, 0o600)
@@ -58,6 +66,68 @@ def set_mode(store, value, reason):
         initialize(db)
         db.execute("INSERT INTO live_events(time,kind,detail) VALUES (?,?,?)", (time.time(), "MODE", f"{value}: {reason}"))
     return value
+
+
+FOLLOWS = ("auto", "selective", "adaptive")
+
+
+def follows(store):
+    """Which paper path real money copies: 'auto' (best proven path, default), 'selective' or 'adaptive'."""
+    try:
+        value = (folder(store) / "live-follows").read_text().strip().lower()
+    except OSError:
+        return "auto"
+    return value if value in FOLLOWS else "auto"
+
+
+def set_follows(store, value):
+    value = str(value).strip().lower()
+    if value not in FOLLOWS:
+        raise ValueError("Real money can follow 'auto', 'selective' or 'adaptive'.")
+    folder(store).mkdir(mode=0o700, exist_ok=True)
+    (folder(store) / "live-follows").write_text(value)
+    return value
+
+
+def follows_name(folder_path):
+    """Report helper (no store): what real money follows, from the data folder."""
+    try:
+        value = (folder_path / "timing" / "live-follows").read_text().strip().lower()
+    except OSError:
+        try:
+            value = (folder_path / "live-follows").read_text().strip().lower()
+        except OSError:
+            value = "auto"
+    return {"adaptive": "Adaptive account", "selective": "Selective rule (2.1)",
+            "auto": "AUTO: best proven path"}.get(value, "AUTO: best proven path")
+
+
+def _followed_key(store, db):
+    """The paper path to copy now: a paths.py key, 'adaptive', or None (sit out)."""
+    from . import paths
+    f = follows(store)
+    if f == "selective":
+        return "selective"
+    if f == "adaptive":
+        return "adaptive"
+    chosen = paths.choose(db)
+    return chosen["key"] if chosen else None
+
+
+def _path_rows(db, key):
+    from . import paths
+    if key == "adaptive":
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='fast_trades'").fetchone():
+            return []
+        return db.execute("SELECT slug, side, end, time, cost, status, pnl FROM fast_trades WHERE rule='adaptive'").fetchall()
+    return paths.rows(db, key)
+
+
+def start_info(db):
+    """Real-money session: when it went LIVE and the actual Polymarket balance at that moment."""
+    row = db.execute("SELECT payload FROM state WHERE key='live_start'").fetchone() \
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='state'").fetchone() else None
+    return json.loads(row[0]) if row else None
 
 
 def keys(store):
@@ -87,6 +157,8 @@ def initialize(db):
             exit_proceeds REAL, exit_fees REAL);
         CREATE TABLE IF NOT EXISTS live_events (id INTEGER PRIMARY KEY, time REAL NOT NULL, kind TEXT NOT NULL,
             detail TEXT NOT NULL);""")
+    if "path" not in [r[1] for r in db.execute("PRAGMA table_info(live_orders)")]:
+        db.execute("ALTER TABLE live_orders ADD COLUMN path TEXT")
 
 
 def _day(ts):
@@ -94,13 +166,27 @@ def _day(ts):
 
 
 def ledger(db, now=None):
+    """Real money since going LIVE. Bankroll = the actual Polymarket balance read at go-live (else $50);
+    cash = that + the bot's own results. Money added to the account later is never counted."""
     now = time.time() if now is None else now
-    rows = db.execute("SELECT * FROM live_orders WHERE mode='LIVE'").fetchall()
+    start = start_info(db)
+    since = start["time"] if start else 0
+    rows = db.execute("SELECT * FROM live_orders WHERE mode='LIVE' AND time>=? ORDER BY time", (since,)).fetchall()
     settled = [r for r in rows if r["pnl"] is not None]
     open_cost = sum((r["cost"] or 0) + (r["fees"] or 0) for r in rows if r["pnl"] is None and (r["filled"] or 0) > 0)
     pnl = sum(r["pnl"] for r in settled)
-    today = [r for r in rows if _day(r["time"]) == _day(now) and (r["filled"] or 0) > 0]
-    return dict(cash=BANKROLL + pnl - open_cost, pnl=pnl, trades=len(settled),
+    # daily brakes count the whole day, so switching LIVE off and on never resets them
+    today = [r for r in db.execute("SELECT * FROM live_orders WHERE mode='LIVE' AND time>=?", (now - 86400,)).fetchall()
+             if _day(r["time"]) == _day(now) and (r["filled"] or 0) > 0]
+    bankroll = start["balance"] if start and start.get("balance") is not None else BANKROLL
+    streak = 0
+    for r in reversed(settled):
+        if r["pnl"] > 0:
+            streak += 1
+        else:
+            break
+    return dict(cash=bankroll + pnl - open_cost, pnl=pnl, trades=len(settled), bankroll=bankroll,
+                since=since or None, exchange_balance=(start or {}).get("seen"), win_streak=streak,
                 wins=sum(r["pnl"] > 0 for r in settled), losses=sum(r["pnl"] <= 0 for r in settled),
                 open=sum(1 for r in rows if r["pnl"] is None and (r["filled"] or 0) > 0),
                 today_trades=len(today), today_pnl=sum(r["pnl"] or 0 for r in today))
@@ -202,22 +288,55 @@ class LiveTrader:
         now = time.time() if now is None else now
         with self.store.connect() as db:
             self._settle(db)
+            try:
+                from . import simbook
+                db.execute("SAVEPOINT simbook")
+                simbook.step(db, self.store, now)      # background sim book: what real money would do
+                db.execute("RELEASE simbook")
+            except Exception:  # noqa: BLE001 - the sim book must never stop the real trader
+                db.execute("ROLLBACK TO simbook")
+                db.execute("RELEASE simbook")
+                log.warning("Sim book step failed", exc_info=True)
             if current == "OFF":
                 return
             book = json.loads(db.execute("SELECT payload FROM state WHERE key='book'").fetchone()[0]) \
                 if db.execute("SELECT 1 FROM state WHERE key='book'").fetchone() else None
             checked = db.execute("SELECT payload FROM state WHERE key='health_market'").fetchone()
             checked = json.loads(checked[0]).get("checked") if checked else None
-            exiting = db.execute("""SELECT o.* FROM live_orders o JOIN selective50_trades s ON s.slug=o.slug
-                WHERE s.status='SOLD' AND o.filled>0 AND o.pnl IS NULL AND o.exit_state IS NULL
-                AND o.mode='LIVE' LIMIT 1""").fetchone()
+            initialize(db)
+            exiting = None
+            for o in db.execute("""SELECT * FROM live_orders WHERE filled>0 AND pnl IS NULL AND exit_state IS NULL
+                    AND mode='LIVE'""").fetchall():
+                if any(r[0] == o["slug"] and r[5] == "SOLD" for r in _path_rows(db, o["path"] or "selective")):
+                    exiting = o                  # the paper path it copied sold: sell the real position too
+                    break
         if exiting and current == "LIVE":
             await self._exit(exiting, book)
             return
+        if current == "LIVE":
+            start = self.store.get("live_start", None)
+            if start is None or start.get("balance") is None:
+                try:                             # go-live: the actual Polymarket balance becomes the bankroll
+                    balances = await asyncio.to_thread(self._client().account.balances)
+                    power = min((_num(b.get("buyingPower")) or 0) for b in balances.get("balances", [{}])) \
+                        if balances.get("balances") else 0
+                except Exception as exc:  # noqa: BLE001 - no balance, no trading
+                    self._event("BALANCE_ERROR", f"{type(exc).__name__}: {str(exc)[:200]}")
+                    return
+                start = start or dict(time=now, balance=None, seen=None)
+                start.update(balance=power, seen=power)
+                self.store.put("live_start", start)
+                self._event("SESSION", f"Real-money session starts at zero with the account balance ${power:.2f}")
         with self.store.connect() as db:
-            new = db.execute("""SELECT s.slug, s.side, s.end FROM selective50_trades s
-                LEFT JOIN live_orders o ON o.slug=s.slug WHERE s.status='OPEN' AND o.slug IS NULL
-                ORDER BY s.time DESC LIMIT 1""").fetchone()
+            key = _followed_key(self.store, db)
+            if key is None:
+                return                           # AUTO: no proven path, sit out
+            done = {r[0] for r in db.execute("SELECT slug FROM live_orders")}
+            new = None
+            for r in sorted(_path_rows(db, key), key=lambda r: -(r[3] or 0)):
+                if r[5] == "OPEN" and r[0] not in done:
+                    new = dict(slug=r[0], side=r[1], end=r[2])
+                    break
             if not new:
                 return
             l = ledger(db, now)
@@ -236,12 +355,12 @@ class LiveTrader:
             if why:
                 reasons.append(why)
             if reasons:
-                db.execute("INSERT OR IGNORE INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end) "
-                           "VALUES (?,?,?,?,0,0,'{}',?,?)", (new["slug"], now, current, new["side"], "SKIPPED:" + "/".join(reasons), new["end"]))
+                db.execute("INSERT OR IGNORE INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,path) "
+                           "VALUES (?,?,?,?,0,0,'{}',?,?,?)", (new["slug"], now, current, new["side"], "SKIPPED:" + "/".join(reasons), new["end"], key))
                 return
             request = request_for(new["slug"], order, convention(self.store) or "down")
-            db.execute("INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end) VALUES (?,?,?,?,?,?,?,?,?)",
-                       (new["slug"], now, current, order["side"], order["limit"], order["quantity"], json.dumps(request), "SENDING", new["end"]))
+            db.execute("INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,path) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                       (new["slug"], now, current, order["side"], order["limit"], order["quantity"], json.dumps(request), "SENDING", new["end"], key))
         try:
             client = self._client()
             if current == "PREVIEW":
@@ -250,6 +369,12 @@ class LiveTrader:
             else:
                 balances = await asyncio.to_thread(client.account.balances)
                 power = min((_num(b.get("buyingPower")) or 0) for b in balances.get("balances", [{}])) if balances.get("balances") else 0
+                start = self.store.get("live_start", None)
+                if start is not None:
+                    if start.get("balance") is None:
+                        start["balance"] = power          # first real order: this is the bankroll from now on
+                    start["seen"] = power
+                    self.store.put("live_start", start)
                 if power < order["max_cost"]:
                     with self.store.connect() as db:
                         db.execute("UPDATE live_orders SET state=? WHERE slug=?", ("SKIPPED:EXCHANGE_BUYING_POWER", new["slug"]))
@@ -333,5 +458,5 @@ def status(store):
         recent = [dict(r) for r in db.execute(
             "SELECT slug,time,mode,side,limit_price,quantity,state,filled,avg_price,cost,fees,exit_state,exit_filled,exit_proceeds,outcome,pnl FROM live_orders ORDER BY time DESC LIMIT 20")]
         events = [dict(r) for r in db.execute("SELECT time,kind,detail FROM live_events ORDER BY id DESC LIMIT 10")]
-    return dict(mode=mode(store), keys=bool(keys(store)), convention=convention(store), bankroll=BANKROLL,
+    return dict(mode=mode(store), keys=bool(keys(store)), convention=convention(store), follows=follows(store),
                 stake=STAKE, **l, recent=recent, events=events)

@@ -204,6 +204,9 @@ def _settlement_account(db, slug, now, start, end, p, info, book, terms, rule="s
     db.execute("UPDATE fresh_accounts SET balance=round(balance-?,10) WHERE rule=?", (fill["total"], rule))
 
 
+LIMIT_RETIRED = True
+
+
 def _limit_account(db, slug, now, start, end, book, terms):
     """Resting DOWN bid when UP is 40-50c. Filled only if the market later trades through it."""
     rule = "limit_down_55"
@@ -212,6 +215,8 @@ def _limit_account(db, slug, now, start, end, book, terms):
     down_bid, down_ask = round(1 - up_ask, 4), round(1 - up_bid, 4)
     order = db.execute("SELECT * FROM fresh_trades WHERE rule=? AND slug=?", (rule, slug)).fetchone()
     elapsed = now - start
+    if order is None and LIMIT_RETIRED:
+        return                       # 2.6.6: whole 95% range below zero; history kept, no new orders
     if order is None:
         mid = (up_bid + up_ask) / 2
         if not (45 <= elapsed <= 200 and .40 <= mid <= .50 and .45 <= down_bid <= .62):
@@ -306,7 +311,7 @@ def accounts(db):
     out = []
     names = {"settlement_model": ("Settlement model (official rule)", "Official 60-second average rule · learned volatility · 30–70¢ · holds"),
              "settlement_live": ("Settlement model + live feeds", "Same official rule · live Coinbase/Kraken/Bitstamp/Gemini price instead of the delayed feed"),
-             "limit_down_55": ("Limit order: DOWN near 55¢", "UP at 40–50¢ → rest a DOWN bid · only fills if traded through · holds")}
+             "limit_down_55": ("Limit order: DOWN near 55¢ (retired)", "Retired in 2.6.6: lost money (resting bids got filled when the market moved against them)")}
     for rule, (name, describe) in names.items():
         acct = db.execute("SELECT * FROM fresh_accounts WHERE rule=?", (rule,)).fetchone()
         rows = db.execute("SELECT pnl, pnl_no_fee FROM fresh_trades WHERE rule=? AND status='SETTLED'", (rule,)).fetchall()

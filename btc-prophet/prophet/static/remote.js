@@ -18,8 +18,20 @@ async function mood(){
     $('v-note').textContent=v?`BTC moves about $${v.move.toFixed(0)} per 5 min · ${v.note}`:'Waiting for live prices';
   }catch(e){}
 }
+async function readMarket(){
+  try{const p=await api('/api/playbook');
+    const tag={TREND:'Trend',LOOK:'Look for',CAUTION:'Caution',WATCH:'Watch',PATH:'Path'};
+    $('pb-lines').replaceChildren(...(p.read||[]).map(l=>{const d=document.createElement('div');d.className='row';
+      const n=document.createElement('span');n.textContent=tag[l.kind]||l.kind;const v=document.createElement('b');v.textContent=l.text;v.style.textAlign='right';
+      if(l.kind==='CAUTION')v.style.color='#ffc04d';d.append(n,v);return d;}));
+  }catch(e){}
+  try{const f=await api('/api/live/follow');$('lv-follows').textContent={auto:'AUTO: best proven path',adaptive:'Pinned: Adaptive',selective:'Pinned: Selective'}[f.follows]||f.follows;}catch(e){}
+}
+async function follow(v){ // kept for the two phone buttons; AUTO is set from the Command Center
+try{await api('/api/live/follow/'+v,'POST');say('Real money now follows '+v+'. Real trading itself is still controlled by its own switch.');readMarket();}catch(e){say(e.message);}}
+$('lv-f-sel').onclick=()=>follow('selective');$('lv-f-auto').onclick=()=>follow('auto');
 async function state(){
-  mood();
+  mood();readMarket();
   try{
     const s=await api('/api/state');
     const mode=s.mode||s.paper_mode||'—';
@@ -83,7 +95,7 @@ feedRef();setInterval(feedRef,3000);
 async function systemAudit(){
   try{
     const a=await api('/api/audit');
-    $('au-total').textContent=`${a.totals.PASS} pass · ${a.totals.WARN} warn · ${a.totals.FAIL} fail`;
+    $('au-total').textContent=`${a.totals.PASS} pass · ${a.totals.WARN} warn · ${a.totals.FAIL} fail · ${a.totals.INFO||0} info`;
     const rows=a.checks.filter(c=>c.status!=='PASS'||c.group==='profit').map(c=>{const d=document.createElement('div');d.className='row';
       const n=document.createElement('span');n.textContent=c.status+' · '+c.name;const v=document.createElement('b');v.textContent=c.detail;
       if(c.status==='FAIL')v.classList.add('pnl-down');if(c.status==='PASS')v.classList.add('pnl-up');d.append(n,v);return d;});

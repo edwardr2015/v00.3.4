@@ -6,10 +6,12 @@ body.remote{max-width:520px;margin:0 auto;padding:16px;}
 .remote .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.remote .grid .button{width:100%;min-height:48px;font-size:1rem}
 .remote .big{font-size:1.8rem;font-weight:700}.remote .pnl-up{color:#2ecc71}.remote .pnl-down{color:#ff5c5c}
 .remote #message{min-height:1.4em}.remote small{opacity:.7}
-</style><script defer src="/static/winsound.js"></script><script defer src="/static/remote.js"></script></head>
+</style><script defer src="/static/winsound.js"></script><script defer src="/static/remote.js?v=2.6.7"></script></head>
 <body class="remote"><div class="eyebrow">₿ AI BTC PROPHET · REMOTE · PAPER ONLY</div><h1>Phone control</h1>
 <div id="win-banner" class="card" hidden style="text-align:center;font-size:1.4rem;font-weight:700"></div>
 <section class="card"><h2>Market mood</h2><div class="big" id="v-level">—</div><small id="v-note">Waiting for live prices</small></section>
+<a class="button" href="/command" style="display:block;text-align:center;margin:0 0 12px;min-height:44px;line-height:44px">Open Command Center</a>
+<section class="card"><h2>Market read</h2><div id="pb-lines"><small>Loading…</small></div></section>
 <section class="card"><h2>Bot</h2><div class="big" id="r-mode">…</div><small id="r-updated"></small>
 <div class="grid" style="margin-top:10px"><button class="button" id="r-pause">Pause</button><button class="button primary" id="r-resume">Resume</button>
 <button class="button" id="r-sound">🔊 Enable win sound</button><button class="button" id="r-sound-test">Test sound</button></div></section>
@@ -20,6 +22,8 @@ body.remote{max-width:520px;margin:0 auto;padding:16px;}
 <section class="card"><h2>Test accounts</h2><div id="r-accounts"><small>Loading…</small></div></section>
 <section class="card"><h2>What the bot thinks</h2><div id="br-lines"><small>Loading…</small></div></section>
 <section class="card"><h2>Real money ($50 · $3 trades)</h2><div class="big" id="lv-mode">…</div>
+<div class="row"><span>Follows</span><b id="lv-follows">—</b></div>
+<div class="grid" style="margin:6px 0"><button class="button" id="lv-f-auto">AUTO (best proven)</button><button class="button" id="lv-f-sel">Pin Selective</button></div>
 <div class="row"><span>Bot cash</span><b id="lv-cash">—</b></div>
 <div class="row"><span>Settled real trades</span><b id="lv-trades">—</b></div>
 <div id="lv-recent"></div><small>Turning real trading on or off only works on the Mac (Terminal).</small></section>

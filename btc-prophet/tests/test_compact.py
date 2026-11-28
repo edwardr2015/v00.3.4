@@ -85,7 +85,7 @@ def test_quick_report_is_a_decision_report(tmp_path):
     write_quick_workbook(app.state.store.path, out)
     wb = load_workbook(out, read_only=True, data_only=True)
     names = wb.sheetnames
-    assert names[:2] == ["Start Here", "Real Money Trades"]
+    assert names[:3] == ["Start Here", "Master Sheet", "Real Money Trades"]
     for needed in ("Brain", "System Audit", "Unified Trades", "Selective $50 Account", "Feed Referee", "Fresh Data Accounts"):
         assert needed in names
     for retired in ("Entry Pricing Audit", "Recent Pooled Research", "Unified Observations", "Price Feed Check", "Recent Model Trades"):

@@ -164,12 +164,29 @@ def test_big_jump_skips_when_market_already_caught_up_or_move_small(tmp_path):
         assert tuple(row) == ("UP", 0)                                   # call still logged
 
 
-def test_wide_band_and_adaptive_copies_only_a_working_path(tmp_path):
+def history(db, rule, n=30, pnl=.5):
+    """n settled paper trades for a path (other rounds), so the adaptive bot has a live record to judge."""
+    for i in range(n):
+        db.execute("""INSERT INTO fast_trades(rule,slug,end,side,time,price,quantity,cost,status,closed,pnl,outcome,details)
+            VALUES (?,?,?,?,?,?,?,?,'SETTLED',?,?,?,'{}')""", (rule, f"old{i}", 100 + i, "UP", 50 + i, .75, 3.9, 3.0, 110 + i,
+                                                               pnl if i % 3 else pnl / 2, "UP"))
+
+
+def test_adaptive_waits_for_30_live_trades_before_copying(tmp_path):
     store = setup(tmp_path)
     with store.connect() as db:
         ticks(db, 1000, {1080: 60010.0, 1095: 60045.0})
+        obs(db, 1095, book(.73, .75))
+        assert trades(db, "g30_wide") and not trades(db, "adaptive")      # no live record yet: sits out
+
+
+def test_wide_band_and_adaptive_copies_only_a_working_path(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        history(db, "g30_wide")
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0})
         obs(db, 1095, book(.88, .90))                              # 90c: only the 70-92c account buys
-        assert not trades(db, "fast_hold") and len(trades(db, "g30_wide")) == 1
+        assert not trades(db, "fast_hold") and len([t for t in trades(db, "g30_wide") if t["slug"] == "r"]) == 1
         for rule in ("adaptive", "adaptive_hold"):
             t = trades(db, rule)
             assert len(t) == 1 and t[0]["price"] == .90
@@ -189,6 +206,7 @@ def test_adaptive_sits_out_when_the_only_path_is_losing(tmp_path, monkeypatch):
 def test_danger_exit_in_last_minute_and_hold_copy_keeps(tmp_path):
     store = setup(tmp_path)
     with store.connect() as db:
+        history(db, "g30_wide")
         ticks(db, 1000, {1080: 60010.0, 1095: 60045.0, 1239: 60045.0, 1240: 60005.0, 1250: 60005.0})
         obs(db, 1095, book(.73, .75))
         obs(db, 1230, book(.90, .91))                              # 70 s left, still far: keep
@@ -202,7 +220,7 @@ def test_danger_exit_in_last_minute_and_hold_copy_keeps(tmp_path):
         acct = {x["rule"]: x for x in fastfav.accounts(db, since=0)}
         assert acct["adaptive"]["sold_then_lost"] == 1 and acct["adaptive"]["net"] > acct["adaptive_hold"]["net"]
         checks = {c["name"]: c for c in audit.run(db)["checks"]}
-        for r in ("adaptive", "adaptive_hold", "g30_wide"):
+        for r in ("adaptive", "adaptive_hold"):                         # g30_wide has seeded history rows
             assert checks[f"Test account {r} reconciles"]["status"] == "PASS"
 
 
@@ -245,3 +263,74 @@ def test_volatility_history_backfills_from_saved_prices(tmp_path):
         v = livescreen.volatility(db, 100000)
         assert v["level"] != "LEARNING" and v["rank"] is not None
         assert db.execute("SELECT count(*) FROM vol_history").fetchone()[0] >= 360
+
+
+def test_playbook_reads_market_logs_rules_and_checks_them(tmp_path):
+    from prophet import playbook
+    store = setup(tmp_path)
+    with store.connect() as db:
+        calm(db, 500, 1240)
+        ticks(db, 1000, {1240: 60005.0, 1250: 60005.0})
+        lines = playbook.read(db, "r", 1250, 1000, 1300, 60000.0, 60005.0, .55, .57, bot_up=.3, vol=None)
+        kinds = {l.get("rule") for l in lines}
+        assert "danger_zone" in kinds and any(l["kind"] == "PATH" for l in lines)
+        playbook.observe(db, "r", 1250, 1000, 1300, 60000.0, 60005.0, .55, .57, bot_up=.3)
+        playbook.observe(db, "r", 1150, 1000, 1300, 60000.0, 60005.0, .55, .57, bot_up=.3)   # 2:30 in: disagreement
+        logged = {r[0] for r in db.execute("SELECT rule FROM playbook_log")}
+        assert {"danger_zone", "market_knows"} <= logged
+        db.execute("INSERT INTO verified_markets VALUES ('r',1000,1300,'UP',60000,60004,1310,'f','{}')")
+        playbook.settle(db, 1320)
+        st = playbook.stats(db)
+        assert st["danger_zone"]["right"] == 1 and "too early" in st["danger_zone"]["verdict"]
+        rows = playbook.sheet_rows(db)
+        assert len(rows) == len(playbook.RULES) and {r[0] for r in rows} == {"USE", "WATCH", "IGNORE"}
+
+
+def test_playbook_endpoint_and_follow_switch(tmp_path):
+    from fastapi.testclient import TestClient
+    from prophet import live
+    store = Store(str(tmp_path / "p.sqlite3"))
+    app = create_app(store.path, collect=False, auth_required=False)
+    with TestClient(app) as c:
+        p = c.get("/api/playbook").json()
+        assert len(p["rules"]) >= 10 and "text" in p["path"]
+        assert c.get("/api/live/follow").json()["follows"] == "auto"            # 2.6.7 default: autonomy
+        h = {"X-Prophet-Control": "local-dashboard"}
+        assert c.post("/api/live/follow/adaptive", headers=h).json()["follows"] == "adaptive"
+        assert live.follows(app.state.store) == "adaptive"
+        assert c.post("/api/live/follow/everything", headers=h).status_code == 422
+        assert live.mode(app.state.store) == "OFF"                      # switching never turns real trading on
+
+
+def test_audit_flags_stuck_paper_trades_and_info_for_unproven(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0})
+        obs(db, 1095, book(.73, .75))                                    # opens trades; round ended long ago
+        r = audit.run(db, now=5000)
+        checks = {c["name"]: c for c in r["checks"]}
+        assert checks["No stuck paper trades"]["status"] == "WARN"
+        assert checks["No stuck real-money orders"]["status"] == "PASS"
+        assert "INFO" in r["totals"]
+
+
+def test_raw_trades_keep_only_one_hour(tmp_path):
+    store = Store(str(tmp_path / "p.sqlite3"))
+    store.save_trades([(1, 1000, 100, .1, 1000)])
+    store.save_trades([(2, 9000, 100, .1, 9000)])
+    with store.connect() as db:
+        assert [r[0] for r in db.execute("SELECT id FROM trades")] == [2]
+
+
+def test_command_center_page_and_data(tmp_path):
+    from fastapi.testclient import TestClient
+    store = Store(str(tmp_path / "p.sqlite3"))
+    app = create_app(store.path, collect=False, auth_required=False)
+    with TestClient(app) as c:
+        assert c.get("/command").status_code == 200
+        s = c.get("/api/command").json()
+        assert s["follows"] == "auto" and "sitting out" in s["following"]
+        assert len(s["paths"]) == 13 and all("attribution" in p for p in s["paths"])
+        assert [x["item"] for x in s["checklist"]][-1] == "Real trading switched LIVE"
+        assert len(s["playbook"]) >= 10 and s["revert"] and s["rules_set"] and s["models"]
+        assert all(f["clears"] for f in s["flags"])

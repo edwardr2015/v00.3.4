@@ -128,3 +128,10 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 - Why ranked, not fixed $: Polymarket 1 s BRTI history is smoothed (1 s returns understate ~10x); live consensus 5-min move ~$35-40 vs index ~$4 (1 s) / $28 (60 s steps).
 - Unseen test (research/edge/unseen.py, 5,351 rounds Oct 22-31 + Nov 18-28): every path negative (G30 70-85 -3.0c, wide -0.8c, big jump -10c, opening gap -13.5c); adaptive mostly sat out ($50 -> $44 worst). ADAPT_PRIOR in 2.6.4 is therefore optimistic (owner not yet asked to change it).
 - trends.py: longshot bias stable (5-20c lose 18-36c/$1; 90-97c ~-0.5 to -2c); weekends ~2c worse; streaks/hour/vol no stable edge.
+
+## 2.6.6 + 2.6.7 (build 36)
+- playbook.py (master sheet, 13 rules, playbook_log scored vs verified_markets), paths.py (13 paths, PROVEN = 30+ live paper trades and mean-2SE>0; board() with at_3 and attribution), command.py + /command + /api/command (Command Center), simbook.py (background copy of what real money would do; stepped every second in LiveTrader.step in every mode).
+- live.py: FOLLOWS auto (default) / selective / adaptive; live_orders.path; exits when the copied path SOLD; live_start (state) set on going LIVE; real balance read before trading becomes bankroll; ledger counts since live_start; daily brakes count the whole day.
+- fastfav ADAPT_PRIOR={} (needs 30 live trades). fresh LIMIT_RETIRED. audit INFO status; stuck paper / stuck real checks. store.save_trades keeps 1 h; compact deletes raw trades.
+- Start Prophet.command opens /command. Click test (Playwright) all pages: no errors; every button works (dashboard index-shift artefact verified one by one).
+- Repo clean-up: old zips/docs/data/tests/tools removed from the branch tip (history keeps them). Repo name unchanged (owner chose), README titled MASTER BTC TRADE 5 MIN.

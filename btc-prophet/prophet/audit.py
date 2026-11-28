@@ -65,9 +65,9 @@ def _profit(db, label, trades, cost, pnl, rule=None):
     n, net = len(returns), sum(r["pnl"] for r in rows)
     low, high = _range(returns)
     proven = n >= 100 and low is not None and low > 0
-    status = "PASS" if proven else ("WARN" if n < 100 or (low is not None and low <= 0 < high) else "FAIL")
-    if n >= 100 and high is not None and high < 0:
-        status = "FAIL"
+    status = "PASS" if proven else ("INFO" if n < 100 or (low is not None and low <= 0 < high) else "FAIL")
+    if high is not None and high < 0:
+        status = "FAIL" if n >= 100 else "WARN"          # losing: always worth a look
     verdict = ("PROVEN profitable" if proven else "losing (whole range below zero)" if high is not None and high < 0
                else "not proven yet" if n < 100 else "no edge shown (range includes zero)")
     return _check(f"{label} profit", "profit", status,
@@ -179,7 +179,7 @@ def run(db, now=None, states=None):
         if not rows:
             return _check("Polymarket BRTI feed delay", "data", "WARN", "no checks yet")
         s = sorted(r[0] for r in rows)[len(rows) // 2]
-        return _check("Polymarket BRTI feed delay", "data", "PASS" if abs(s) <= 4 else "WARN",
+        return _check("Polymarket BRTI feed delay", "data", "PASS" if abs(s) <= 4 else "INFO",
                       f"typical shift {s:+d}s over {len(rows)} rounds" + ("" if abs(s) <= 4 else
                       " — this feed is late; decisions should use the live feeds"), shift=s)
     safe(delayed_feed)
@@ -192,12 +192,31 @@ def run(db, now=None, states=None):
                       f"{stuck} main-account trades still open 15+ min after their round ended", stuck=stuck)
     safe(stuck)
 
+    def stuck_paper():
+        n = db.execute("SELECT count(*) FROM fast_trades WHERE status='OPEN' AND end < ?", (now - 900,)).fetchone()[0] \
+            if _table(db, "fast_trades") else 0
+        return _check("No stuck paper trades", "positions", "PASS" if not n else "WARN",
+                      f"{n} test-account trades still open 15+ min after their round ended", stuck=n)
+    safe(stuck_paper)
+
+    def stuck_real():
+        if not _table(db, "live_orders"):
+            return _check("No stuck real-money orders", "positions", "PASS", "no real-money orders yet")
+        sending = db.execute("SELECT count(*) FROM live_orders WHERE state='SENDING' AND time < ?", (now - 120,)).fetchone()[0]
+        unsettled = db.execute("SELECT count(*) FROM live_orders WHERE filled>0 AND pnl IS NULL AND end < ?",
+                               (now - 1800,)).fetchone()[0]
+        bad = sending + unsettled
+        return _check("No stuck real-money orders", "positions", "PASS" if not bad else "FAIL",
+                      f"{sending} orders stuck sending, {unsettled} filled orders unsettled 30+ min after their round"
+                      + (" · check Polymarket directly" if bad else ""), sending=sending, unsettled=unsettled)
+    safe(stuck_real)
+
     # ---------- model
     def calibration():
         rows = db.execute("""SELECT t.side, t.up, v.outcome FROM unified_trades t JOIN unified_rounds r ON r.slug=t.slug
             JOIN verified_markets v ON v.slug=t.slug AND v.end=r.end ORDER BY t.time DESC LIMIT 200""").fetchall()
         if len(rows) < 30:
-            return _check("Main forecast is honest", "model", "WARN", f"{len(rows)} settled trades so far")
+            return _check("Main forecast is honest", "model", "INFO", f"{len(rows)} settled trades so far")
         said = sum((r["up"] if r["side"] == "UP" else 1 - r["up"]) for r in rows) / len(rows)
         won = sum(r["side"] == r["outcome"] for r in rows) / len(rows)
         gap = said - won
@@ -244,5 +263,5 @@ def run(db, now=None, states=None):
                       f"{e} errors, {counts.get('WARNING', 0)} warnings", **counts)
     safe(errors)
 
-    totals = {s: sum(c["status"] == s for c in out) for s in ("PASS", "WARN", "FAIL")}
+    totals = {s: sum(c["status"] == s for c in out) for s in ("PASS", "WARN", "FAIL", "INFO")}
     return dict(time=now, totals=totals, checks=out)

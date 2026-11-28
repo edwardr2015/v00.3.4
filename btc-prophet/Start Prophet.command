@@ -129,11 +129,11 @@ if [ "$PROPHET_AUTH_REQUIRED" = "1" ] && [ ! -f "$(dirname "$PROPHET_DB")/auth.j
   echo "Create the password you will type on your phone."
   .venv/bin/python -m scripts.setup_auth
 fi
-echo "Open http://127.0.0.1:8000 if the browser does not open. Keep this window open."
+echo "Open http://127.0.0.1:8000/command (Command Center) if the browser does not open. Keep this window open."
 if [ "$host" = "0.0.0.0" ]; then
   echo "PHONE (same Wi-Fi): http://${lan_name}.local:8000/remote${lan_ip:+   or   http://$lan_ip:8000/remote}"
 fi
-(sleep 2; open http://127.0.0.1:8000) &
+(sleep 4; open http://127.0.0.1:8000/command) &
 # The phone's Install now / Restart buttons stop the app with a restart request.
 # This launcher then starts again, which opens the newly selected release.
 export PROPHET_SUPERVISED=1

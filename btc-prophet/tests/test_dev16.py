@@ -73,7 +73,8 @@ def test_lag_check_finds_live_feed_and_a_late_feed(tmp_path):
         assert fresh.lag_summary(db)["typical_shift"] == 30
 
 
-def test_limit_order_rests_fills_only_when_traded_through_and_settles(tmp_path):
+def test_limit_order_rests_fills_only_when_traded_through_and_settles(tmp_path, monkeypatch):
+    monkeypatch.setattr(fresh, "LIMIT_RETIRED", False)          # mechanics still tested; account retired in 2.6.6
     store, _ = setup(tmp_path)
     with store.connect() as db:
         observe(db, 1060, book(.44, .46))          # UP mid 45c -> rest DOWN bid at 1-.46 = 54c
@@ -95,7 +96,8 @@ def test_limit_order_rests_fills_only_when_traded_through_and_settles(tmp_path):
         assert abs(bal - (50 + t["pnl"])) < 1e-6
 
 
-def test_unfilled_limit_order_is_cancelled_and_money_returned(tmp_path):
+def test_unfilled_limit_order_is_cancelled_and_money_returned(tmp_path, monkeypatch):
+    monkeypatch.setattr(fresh, "LIMIT_RETIRED", False)
     store, _ = setup(tmp_path)
     with store.connect() as db:
         observe(db, 1060, book(.44, .46))
@@ -206,3 +208,10 @@ def test_hourly_small_move_is_skipped(tmp_path):
         s = 3600 * 100
         hourly.decide(db, "h2", s, s + 2200, book(.40, .42), TERMS)
         assert hourly.decide(db, "h2", s, s + 2710, book(.50, .52), TERMS) is None          # only +10c
+
+
+def test_retired_limit_account_opens_no_new_orders(tmp_path):
+    store, _ = setup(tmp_path)
+    with store.connect() as db:
+        observe(db, 1060, book(.44, .46))          # 2.6.5 would rest a DOWN bid here
+        assert not trades(db, "limit_down_55")

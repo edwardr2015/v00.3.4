@@ -73,12 +73,17 @@ def snapshot(store, db, now=None):
     vol = volatility(db, now) if _table(db, "feed_ticks") else None
     if vol and price and opening:
         vol["lead_moves"] = round(abs(price - opening) / vol["move"], 1) if vol["move"] else None
+    try:
+        from . import playbook
+        market_read = playbook.read(db, slug, now, start, end, opening, price, up_bid, up_ask, meter, vol)
+    except Exception as exc:  # noqa: BLE001 - the read is advice only
+        market_read = [dict(kind="TREND", text=f"Market read unavailable: {type(exc).__name__}")]
     return dict(
-        now=now, meter=meter, volatility=vol, market_up=market_up, slug=slug, history=history[::2] if len(history) > 160 else history, start=start, end=end, left=(end - now) if end else None, price_to_beat=opening,
+        now=now, meter=meter, volatility=vol, market_read=market_read, market_up=market_up, slug=slug, history=history[::2] if len(history) > 160 else history, start=start, end=end, left=(end - now) if end else None, price_to_beat=opening,
         live_price=price, gap=(price - opening) if price and opening else None, up_bid=up_bid, up_ask=up_ask,
         decision=decision, position=position, live_mode=live.mode(store),
         real=dict(cash=ledger["cash"], pnl=ledger["pnl"], trades=ledger["trades"], wins=ledger["wins"], losses=ledger["losses"]),
-        scalp=fast.get("fast_scalp"), hold=fast.get("fast_hold"), jump=fast.get("big_jump"), wide=fast.get("g30_wide"), adaptive=fast.get("adaptive"), adaptive_hold=fast.get("adaptive_hold"),
+        sim=_sim(db, now), scalp=fast.get("fast_scalp"), hold=fast.get("fast_hold"), jump=fast.get("big_jump"), wide=fast.get("g30_wide"), adaptive=fast.get("adaptive"), adaptive_hold=fast.get("adaptive_hold"),
         streak=dict(current=st["length"] if st.get("current") == "WIN" else 0, longest=st["longest"]["WIN"]),
         main=dict(balance=main["balance"], net=main["all_time"]["net"], played=main["all_time"]["played"],
                   wins=main["all_time"]["wins"]) if main else None)
@@ -187,3 +192,11 @@ def _backfill(db, minute):
         sd = math.sqrt(sum((x - mean) ** 2 for x in r) / len(r))
         samples.append((m, sd * math.sqrt(300) * w[-1]))
     db.executemany("INSERT OR IGNORE INTO vol_history VALUES (?,?)", samples)
+
+
+def _sim(db, now):
+    try:
+        from . import simbook
+        return simbook.ledger(db, now)
+    except Exception:  # noqa: BLE001 - display only
+        return None

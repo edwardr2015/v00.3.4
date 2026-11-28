@@ -1507,8 +1507,14 @@ def write_quick_workbook(database, output):
         if game:
             rows += [["Main $1,000 paper: cash", game["balance"]],
                      ["Main $1,000 paper: all time", f"{game['all_time']['played']} games, {game['all_time']['wins']} wins, net ${game['all_time']['net']:+.2f}"]]
-        rows += [["System audit", f"PASS {checks['totals']['PASS']} · WARN {checks['totals']['WARN']} · FAIL {checks['totals']['FAIL']}"]]
+        rows += [["System audit", f"PASS {checks['totals']['PASS']} · WARN {checks['totals']['WARN']} · FAIL {checks['totals']['FAIL']} · INFO {checks['totals'].get('INFO', 0)}"]]
         rows += [["Problem: " + c["name"], c["detail"]] for c in checks["checks"] if c["status"] == "FAIL"]
+        rows += [["Check: " + c["name"], c["detail"]] for c in checks["checks"] if c["status"] == "WARN"]
+        try:
+            from . import playbook
+            rows += [["Path", playbook.path_status(db)["text"]], ["Real money follows", live.follows_name(folder)]]
+        except Exception:  # noqa: BLE001 - summary only
+            pass
         if fs.get("rounds"):
             rows += [["Live price vs official results", f"typical shift {fs['typical_shift']:+d}s, error ${(fs['typical_error'] or 0):.2f} over {fs['rounds']} rounds"]]
         rows += [["Brain", line] for line in think["summary"]]
@@ -1516,6 +1522,12 @@ def write_quick_workbook(database, output):
                  for i, b in enumerate(think["leaderboard"][:8])]
         rows += [["More detail", "Full audit and Research report are on the Excel export page."]]
         sheets.table("Start Here", ["Item", "Value"], rows)
+        try:
+            from . import playbook
+            sheets.table("Master Sheet", ["Status", "Rule", "Look for", "What the bot does", "Evidence (A = Nov 1-18, B = unseen days)",
+                                          "Expected right", "Live check"], playbook.sheet_rows(db))
+        except Exception:  # noqa: BLE001 - an old read-only database may not have the tables yet
+            pass
         add_live(sheets, db)
         add_unified(_Only(sheets, DECISION_SHEETS), db, quick=True)
     wb.save(output)

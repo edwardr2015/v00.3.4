@@ -29,13 +29,18 @@ body.stream .ls-hide{display:none}
 .ls-vol{display:flex;align-items:center;gap:12px}.ls-vol b{font-size:22px;font-weight:900;letter-spacing:2px;border-radius:10px;padding:8px 14px;background:#1b2433;color:#c9d3e2;white-space:nowrap}
 .ls-vol b.CALM{background:#12324a;color:#8fd0ff}.ls-vol b.NORMAL{background:#1b2433;color:#c9d3e2}.ls-vol b.WILD{background:#4a3410;color:#ffc04d}.ls-vol b.EXTREME{background:#5a1622;color:#ff8b9b}.ls-vol b.LEARNING{font-size:16px}
 .ls-vol small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+.ls-read{padding:0 22px 22px}.ls-read .ls-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:6px 18px}
+.ls-read h3{grid-column:1/-1}.ls-line{display:flex;gap:10px;align-items:baseline;font-size:15px;line-height:1.35}
+.ls-tag{flex:none;font-size:10px;font-weight:800;letter-spacing:1.5px;border-radius:6px;padding:3px 7px;background:#1b2433;color:#c9d3e2;min-width:62px;text-align:center}
+.ls-tag.TREND{background:#12324a;color:#8fd0ff}.ls-tag.LOOK{background:#14532f;color:#7ff0b8}.ls-tag.CAUTION{background:#4a3410;color:#ffc04d}
+.ls-tag.WATCH{background:#2a2440;color:#c7b8ff}.ls-tag.PATH{background:#3a3020;color:#e8b45a}
 .ls-win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;font-size:72px;font-weight:900;color:var(--gold);text-shadow:0 0 30px #e8b45a88}
 @media(max-width:1000px){.ls-top{grid-template-columns:repeat(2,1fr)}.ls-main,.ls-bottom{grid-template-columns:1fr}}
 </style>
-<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.5"></script></head>
+<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.7"></script></head>
 <body class="ls">
 <div class="ls-top">
-  <div class="ls-brand">₿ BTC <b>PROPHET</b> LIVE</div>
+  <div class="ls-brand">₿ BTC <b>PROPHET</b> LIVE <a href="/command" class="ls-hide" style="font-size:11px;letter-spacing:1px;color:var(--muted);margin-left:8px">COMMAND CENTER</a></div>
   <div class="ls-stat"><span id="t-mode">Real money</span><strong id="t-cash">—</strong></div>
   <div class="ls-stat"><span>Wins / losses</span><strong id="t-wl">—</strong></div>
   <div class="ls-stat"><span>Win %</span><strong id="t-pct">—</strong></div>
@@ -67,5 +72,6 @@ body.stream .ls-hide{display:none}
     <div class="ls-row"><span>Current win streak</span><b id="s-cur" class="gold">0</b></div>
     <div class="ls-row"><span>Longest</span><b id="s-long" class="gold">0</b></div></div>
 </div>
+<div class="ls-read"><div class="ls-card"><h3>Market read · master sheet</h3><div id="ls-read" style="display:contents"></div></div></div>
 <div class="ls-win" id="ls-win" hidden>WIN!</div>
 </body></html>

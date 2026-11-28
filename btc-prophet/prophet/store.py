@@ -122,6 +122,8 @@ class Store:
     def save_trades(self, trades):
         with self.connect() as db:
             db.executemany("INSERT OR IGNORE INTO trades VALUES (?,?,?,?,?)", trades)
+            if trades:   # 2.6.6: nothing reads raw trades; keep one hour for de-duplication only
+                db.execute("DELETE FROM trades WHERE time < ?", (max(t[1] for t in trades) - 3600,))
 
     def backup(self, destination):
         with self.connect() as db, sqlite3.connect(destination) as target:

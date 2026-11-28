@@ -126,7 +126,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.5", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.7", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper
@@ -166,7 +166,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
         if auth_required and not public and not display and not role:
             if request.url.path == "/":
                 return RedirectResponse("/login", status_code=303)
-            if request.url.path in ("/remote", "/live"):
+            if request.url.path in ("/remote", "/live", "/command"):
                 return RedirectResponse("/login?next=" + request.url.path, status_code=303)
             return JSONResponse({"detail": "Sign in required"}, status_code=401)
         if (
@@ -511,6 +511,28 @@ def create_app(db_path=None, collect=True, auth_required=True):
     def remote_page():
         return FileResponse(STATIC / "remote.html")
 
+    @app.get("/api/playbook")
+    def playbook_view():
+        from . import livescreen, playbook
+        with store.connect() as db:
+            playbook.initialize(db)
+            snap = livescreen.snapshot(store, db)
+            return dict(rules=playbook.RULES, live=playbook.stats(db), path=playbook.path_status(db),
+                        read=snap.get("market_read", []))
+
+    @app.get("/api/live/follow")
+    def live_follow_get():
+        from . import live
+        return dict(follows=live.follows(store))
+
+    @app.post("/api/live/follow/{value}")
+    def live_follow_set(value: str):
+        from . import live
+        try:
+            return dict(follows=live.set_follows(store, value))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+
     @app.get("/api/volatility")
     def volatility_flag():
         from . import livescreen
@@ -576,6 +598,16 @@ def create_app(db_path=None, collect=True, auth_required=True):
     @app.get("/live")
     def live_screen_page():
         return FileResponse(STATIC / "livescreen.html")
+
+    @app.get("/command")
+    def command_page():
+        return FileResponse(STATIC / "command.html")
+
+    @app.get("/api/command")
+    def command_view():
+        from . import command
+        with store.connect() as db:
+            return command.snapshot(store, db)
 
     @app.get("/api/live-screen")
     def live_screen():

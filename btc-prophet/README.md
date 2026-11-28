@@ -126,6 +126,15 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.7 (includes 2.6.6)
+- Command Center (/command; Start Prophet.command now opens it in your browser): every logic path ranked with trades, win %, profit per $1, 95% range, what it would have made at $3 per trade and its share of all paper profit (attribution index); the go-live checklist; the live market read; the master sheet of when to use caution and when not to trade; every audit flag with what clears it; how the bot decides and reverts; what is running.
+- Autonomy: real money follows AUTO by default: the best PROVEN path (30+ live paper trades, profit per $1 above zero after a safety margin). It drops a path the moment it stops qualifying and sits out when none qualifies. You can pin Selective or Adaptive instead. Real trading itself keeps its own OFF / PREVIEW / LIVE switch.
+- Going LIVE starts the real-money counters at zero and reads the actual Polymarket balance: the bot trades only with that balance plus its own winnings; money added later is never used. Daily brakes count the whole day, so switching off and on never resets them.
+- Sim book: a background paper copy of exactly what real money would do (same path choice and brakes, $50, $3 trades). It runs whether real trading is off, unfunded or on, and never forces a trade.
+- Master sheet (playbook): 13 rules (USE / WATCH / IGNORE) checked live every round; side-pointing rules are logged and scored against official results. New "Master Sheet" tab in the quick report; market read on the live screen and phone page.
+- Adaptive account no longer uses backtest numbers: a path needs 30 live paper trades first (unseen past days showed the backtest was too optimistic).
+- Clean-up: raw exchange trades are no longer stored (nothing read them; compact removes old ones); the losing limit-order account is retired (history kept); "not proven yet" is INFO instead of a warning; new audit checks for stuck paper trades and stuck real orders.
+
 ## 2.6.5
 - Market mood flag (live screen and phone page): CALM / NORMAL / WILD / EXTREME, with how far Bitcoin typically moves in 5 minutes. It ranks the last 10 minutes against the bot's own last 24 hours (calmest third, middle, wildest third, top 10%). It fills its history from saved prices; with under 6 hours saved it shows LEARNING. In 10,693 real rounds a $30 lead with one minute left lost 1.9% of the time when calm and 6.7% when wild.
 - /api/volatility for the flag.
