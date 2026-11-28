@@ -1,0 +1,2 @@
+# Put one YouTube link per line below (lines starting with # are ignored), save, then
+# double-click "Start Stream Reader.command".

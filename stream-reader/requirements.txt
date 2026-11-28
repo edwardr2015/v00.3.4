@@ -1,0 +1,7 @@
+yt-dlp
+imageio-ffmpeg
+pillow
+numpy
+pytesseract
+pyobjc-framework-Vision; sys_platform == "darwin"
+pyobjc-framework-Quartz; sys_platform == "darwin"
