@@ -84,6 +84,9 @@ def leaderboard(db):
     if audit._table(db, "fresh_trades"):
         sources += [(f"Test: {r}", "fresh_trades", "quantity*price+fee", "pnl", r)
                     for (r,) in db.execute("SELECT DISTINCT rule FROM fresh_trades")]
+    if audit._table(db, "fast_trades"):
+        sources += [(f"Test: {r}", "fast_trades", "cost", "pnl", r)
+                    for (r,) in db.execute("SELECT DISTINCT rule FROM fast_trades")]
     board = []
     for name, table, cost, pnl, rule in sources:
         if not audit._table(db, table):

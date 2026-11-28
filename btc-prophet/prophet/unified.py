@@ -5,7 +5,7 @@ import math
 
 import logging
 
-from . import brain, feed_check, fresh, selective50, shadow_rules
+from . import brain, fastfav, feed_check, fresh, selective50, shadow_rules
 from .analytics import streaks
 from .execution import execute, paper_buy
 
@@ -36,6 +36,7 @@ def initialize(db):
     feed_check.initialize(db)
     fresh.initialize(db)
     brain.initialize(db)
+    fastfav.initialize(db)
     db.executescript("""
         CREATE TABLE IF NOT EXISTS unified_account (
             id INTEGER PRIMARY KEY CHECK(id=1), started REAL NOT NULL,
@@ -179,6 +180,14 @@ def settle(db, now):
         shadow_rules.settle(db, now)
     except Exception as exc:  # noqa: BLE001
         log.warning("Shadow test accounts settlement skipped: %s", exc)
+    db.execute("SAVEPOINT fast_settle")
+    try:
+        fastfav.settle(db, now)
+        db.execute("RELEASE fast_settle")
+    except Exception as exc:  # noqa: BLE001
+        db.execute("ROLLBACK TO fast_settle")
+        db.execute("RELEASE fast_settle")
+        log.warning("Fast favourite settlement skipped: %s", exc)
     db.execute("SAVEPOINT fresh_settle")
     try:
         fresh.settle(db, now)
@@ -259,6 +268,14 @@ def observe(db, slug, now, mode, model, raw_up, reason, details, book, terms, co
             # Owner switch (off by default): the main account uses the official-rule forecast.
             up = pick
             audit["main_forecast"] = choice
+        db.execute("SAVEPOINT fastfav")
+        try:
+            fastfav.observe(db, slug, now, details, book, terms, mode)
+            db.execute("RELEASE fastfav")
+        except Exception as exc:  # noqa: BLE001 - a test account must never stop the bot
+            db.execute("ROLLBACK TO fastfav")
+            db.execute("RELEASE fastfav")
+            log.warning("Fast favourite skipped %s: %s", slug, exc)
         try:
             brain.record(db, slug, now, start, dict(market=midpoint, main=up, settlement=settle_up.get("standard"),
                                                     settlement_live=settle_up.get("live")))
@@ -471,4 +488,4 @@ def summary(db, now):
                 wins=results.count("WIN"),losses=results.count("LOSS"),net=sum(pnl),
                 streaks=streaks(results,"WIN","LOSS"),position=dict(pos) if pos else None,
                 latest=dict(latest) if latest else None,recent=recent,
-                selective50=selective50.summary(db), selective1000=selective50.summary(db,"selective1000"), shadow_rules=shadow_rules.summary(db), feed_check=feed_check.summary(db), fresh_accounts=fresh.accounts(db)+_hourly_accounts(db), freshness=fresh.lag_summary(db), main_settlement=fresh.main_uses_settlement(db), main_model=fresh.main_model(db))
+                selective50=selective50.summary(db), selective1000=selective50.summary(db,"selective1000"), shadow_rules=shadow_rules.summary(db), feed_check=feed_check.summary(db), fresh_accounts=fresh.accounts(db)+_hourly_accounts(db)+fastfav.accounts(db), freshness=fresh.lag_summary(db), main_settlement=fresh.main_uses_settlement(db), main_model=fresh.main_model(db))

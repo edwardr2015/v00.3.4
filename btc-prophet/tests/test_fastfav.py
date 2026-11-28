@@ -1,0 +1,103 @@
+"""2.6 fast favourite accounts (paper). Live prices come from feed_ticks fixtures."""
+from prophet import audit, fastfav, feeds, unified
+from prophet.app import create_app
+from prophet.store import Store
+
+TERMS = dict(theta=.11, tick=.01, quantum=.01)
+
+
+def setup(tmp_path):
+    store = Store(str(tmp_path / "p.sqlite3"))
+    app = create_app(store.path, collect=False, auth_required=False)
+    app.state.paper.recover_startup(1000)
+    return store
+
+
+def ticks(db, start, prices):
+    """prices: {second: live price}; fills every second in between with the last value."""
+    last = None
+    for t in range(min(prices), max(prices) + 1):
+        last = prices.get(t, last)
+        db.execute("INSERT OR REPLACE INTO feed_ticks VALUES (?,?,?,?)", (t, last, 4, "{}"))
+
+
+def book(bid, ask):
+    return dict(bids=[dict(price=bid, quantity=500)], asks=[dict(price=ask, quantity=500)])
+
+
+def obs(db, now, level, opening=60000.0):
+    d = dict(window_start=1000, window_end=1300, book_checked=now, reference_timestamp=now, reference_price=opening,
+             opening_price=opening, volatility=.0005, book_timestamp=now)
+    fastfav.observe(db, "r", now, d, level, TERMS, "SIMULATE")
+
+
+def trades(db, rule):
+    return db.execute("SELECT * FROM fast_trades WHERE rule=? ORDER BY id", (rule,)).fetchall()
+
+
+def test_enters_when_live_price_is_30_past_and_moving_and_price_in_band(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0})          # +$45 past the line, +$35 in 15 s
+        obs(db, 1095, book(.73, .75))
+        for rule in ("fast_scalp", "fast_hold"):
+            t = trades(db, rule)
+            assert len(t) == 1 and t[0]["side"] == "UP" and t[0]["price"] == .75 and t[0]["cost"] <= 3
+
+
+def test_no_entry_when_too_expensive_too_early_or_not_moving(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1030: 60040.0, 1200: 60040.0})
+        obs(db, 1045, book(.73, .75))                              # 0:45 in: too early
+        obs(db, 1095, book(.73, .75))                              # not moving
+        ticks(db, 1000, {1100: 60000.0, 1115: 60050.0})
+        obs(db, 1115, book(.88, .90))                              # 90c: above 85c
+        assert not trades(db, "fast_scalp") and not trades(db, "fast_hold")
+
+
+def test_scalp_takes_profit_after_fees_hold_keeps_position_and_can_reenter(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0, 1130: 60060.0})
+        obs(db, 1095, book(.73, .75))
+        obs(db, 1100, book(.76, .77))                              # +1c: not enough after both fees
+        assert trades(db, "fast_scalp")[0]["status"] == "OPEN"
+        obs(db, 1105, book(.82, .83))                              # caught up: sell for a real profit
+        t = trades(db, "fast_scalp")[0]
+        assert t["status"] == "SOLD" and t["exit_reason"] == "PROFIT" and t["pnl"] >= .01
+        assert trades(db, "fast_hold")[0]["status"] == "OPEN"     # hold account does not sell
+        obs(db, 1130, book(.76, .78))                              # setup again in the same round
+        assert len(trades(db, "fast_scalp")) == 2                  # money came back: re-entered
+        assert len(trades(db, "fast_hold")) == 1                   # hold: one trade per round
+
+
+def test_scalp_reversal_exit_and_settlement_and_books_balance(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0, 1110: 59990.0})
+        obs(db, 1095, book(.73, .75))
+        obs(db, 1110, book(.55, .57))                              # BTC crossed back below the line
+        t = trades(db, "fast_scalp")[0]
+        assert t["status"] == "SOLD" and t["exit_reason"] == "REVERSAL" and t["pnl"] < 0
+        db.execute("INSERT INTO verified_markets VALUES ('r',1000,1300,'DOWN',60000,59980,1310,'f','{}')")
+        fastfav.settle(db, 1320)
+        h = trades(db, "fast_hold")[0]
+        assert h["status"] == "SETTLED" and h["pnl"] == -h["cost"]  # held: lost everything
+        assert trades(db, "fast_scalp")[0]["outcome"] == "DOWN"   # the sale cut the loss
+        assert trades(db, "fast_scalp")[0]["pnl"] > h["pnl"]
+        checks = {c["name"]: c for c in audit.run(db)["checks"]}
+        assert checks["Test account fast_scalp reconciles"]["status"] == "PASS"
+        assert checks["Test account fast_hold reconciles"]["status"] == "PASS"
+        names = {a["rule"] for a in fastfav.accounts(db)}
+        assert names == {"fast_scalp", "fast_hold"}
+
+
+def test_live_screen_endpoint_and_page(tmp_path):
+    from fastapi.testclient import TestClient
+    store = Store(str(tmp_path / "p.sqlite3"))
+    app = create_app(store.path, collect=False, auth_required=False)
+    with TestClient(app) as c:
+        assert c.get("/live").status_code == 200
+        s = c.get("/api/live-screen").json()
+        assert s["decision"]["text"] == "WAITING" and s["real"]["cash"] == 50 and s["live_mode"] == "OFF"

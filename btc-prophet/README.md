@@ -126,6 +126,11 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.0: fast favourite and live screen
+- Two paper accounts copying the decoded stream-bot system with our live feeds: buy the side live BTC is $30+ past the price to beat and still moving, 1:00-2:45 into the round, 70-85c. "Take any profit" sells at the first profit after both fees, on a reversal, or at 97c+ late, and may re-enter; "hold" keeps to the result. Report sheet "Fast Favourite"; audit and brain include them.
+- Live screen: http://127.0.0.1:8000/live (round decision, time left, price to beat, live BTC line, position, real money and paper results, streaks, win sound).
+- The video reader is a separate tool (stream-reader.zip).
+
 ## 2.5.0: win sound fixed, lean dashboard
 - Win sound: browsers only allow sound after one click or tap on the page. Click "🔊 Enable sound" (or anywhere) once per tab; every win after that plays. The phone page (/remote) now also plays it, for main-account, Selective and real-money wins, with a "Test sound" button.
 - Lean mode hides the 12 retired research panels on the dashboard (they return with full-research).

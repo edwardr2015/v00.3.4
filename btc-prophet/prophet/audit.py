@@ -118,6 +118,11 @@ def run(db, now=None, states=None):
             safe(lambda r=rule: _reconcile(db, f"Test account {r}", "fresh_accounts", f"rule='{r}'", 50.0,
                                            "fresh_trades", ("FILLED", "RESTING"), "quantity*price+fee", "pnl", r))
 
+    if _table(db, "fast_accounts"):
+        for (rule,) in db.execute("SELECT rule FROM fast_accounts").fetchall():
+            safe(lambda r=rule: _reconcile(db, f"Test account {r}", "fast_accounts", f"rule='{r}'", 50.0,
+                                           "fast_trades", ("OPEN",), "cost", "pnl", r))
+
     # ---------- data
     def live_feeds():
         if not _table(db, "feed_ticks"):
@@ -212,6 +217,9 @@ def run(db, now=None, states=None):
     if _table(db, "fresh_trades"):
         for (rule,) in db.execute("SELECT DISTINCT rule FROM fresh_trades").fetchall():
             safe(lambda r=rule: _profit(db, f"Test account {r}", "fresh_trades", "quantity*price+fee", "pnl", r))
+    if _table(db, "fast_trades"):
+        for (rule,) in db.execute("SELECT DISTINCT rule FROM fast_trades").fetchall():
+            safe(lambda r=rule: _profit(db, f"Test account {r}", "fast_trades", "cost", "pnl", r))
 
     # ---------- real money
     def real_money():

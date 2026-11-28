@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prophet Live</title><link rel="stylesheet" href="/static/style.css">
+<style>
+:root{--bg:#070b12;--card:#0e1522;--line:#1f2b3d;--gold:#e8b45a;--up:#2fd08a;--down:#ff5d73;--muted:#8796ab;--text:#eef3fa}
+body.ls{background:radial-gradient(ellipse at 50% -20%,#16233a 0,transparent 55%),var(--bg);color:var(--text);margin:0;min-height:100vh;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ls-top{display:grid;grid-template-columns:auto repeat(5,1fr);gap:12px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line);background:#0a111ccc}
+.ls-brand{font-weight:800;letter-spacing:3px;font-size:18px}.ls-brand b{color:var(--gold)}
+.ls-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.ls-stat span{display:block;font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.ls-stat strong{font-size:24px;font-variant-numeric:tabular-nums}
+.ls-main{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr);gap:16px;padding:16px 22px}
+.ls-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ls-card h3{margin:0 0 8px;font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+#ls-chart{width:100%;height:340px;display:block}
+.ls-bottom{display:grid;grid-template-columns:1.2fr .8fr 1fr 1.3fr .9fr;gap:16px;padding:0 22px 22px}
+.ls-decision{font-size:42px;font-weight:900;letter-spacing:2px;text-align:center;border-radius:12px;padding:12px 6px;background:#1b2433;color:#c9d3e2}
+.ls-decision.UP{background:linear-gradient(180deg,#14532f,#0e3b22);color:var(--up)}.ls-decision.DOWN{background:linear-gradient(180deg,#5a1622,#3d0f18);color:var(--down)}
+.ls-decision.SKIP{background:#3a3020;color:var(--gold)}
+.ls-note{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;letter-spacing:.5px}
+.ls-timer{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.ls-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #18222f;font-variant-numeric:tabular-nums}.ls-row:last-child{border:0}
+.up{color:var(--up)}.down{color:var(--down)}.gold{color:var(--gold)}
+.ls-win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;font-size:72px;font-weight:900;color:var(--gold);text-shadow:0 0 30px #e8b45a88}
+@media(max-width:1000px){.ls-top{grid-template-columns:repeat(2,1fr)}.ls-main,.ls-bottom{grid-template-columns:1fr}}
+</style>
+<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.0"></script></head>
+<body class="ls">
+<div class="ls-top">
+  <div class="ls-brand">₿ BTC <b>PROPHET</b> LIVE</div>
+  <div class="ls-stat"><span id="t-mode">Real money</span><strong id="t-cash">—</strong></div>
+  <div class="ls-stat"><span>Wins / losses</span><strong id="t-wl">—</strong></div>
+  <div class="ls-stat"><span>Win %</span><strong id="t-pct">—</strong></div>
+  <div class="ls-stat"><span>Profit</span><strong id="t-pnl">—</strong></div>
+  <div class="ls-stat"><span>Fast favourite (paper)</span><strong id="t-paper">—</strong></div>
+</div>
+<div class="ls-main">
+  <div class="ls-card"><h3>Live Bitcoin vs price to beat · this round</h3><canvas id="ls-chart"></canvas></div>
+  <div class="ls-card"><h3>Accounts</h3><div id="ls-accounts"></div>
+    <h3 style="margin-top:14px">Sound</h3><button class="button" id="ls-sound">🔊 Enable win sound</button> <button class="button" id="ls-test">Test</button></div>
+</div>
+<div class="ls-bottom">
+  <div class="ls-card"><h3>Round decision</h3><div class="ls-decision" id="d-text">WAITING</div><div class="ls-note" id="d-note">—</div></div>
+  <div class="ls-card"><h3>Time left</h3><div class="ls-timer" id="d-timer">—</div></div>
+  <div class="ls-card"><h3>Price</h3>
+    <div class="ls-row"><span>Price to beat</span><b id="p-ptb">—</b></div>
+    <div class="ls-row"><span>Live BTC</span><b id="p-live">—</b></div>
+    <div class="ls-row"><span>Distance</span><b id="p-gap">—</b></div></div>
+  <div class="ls-card"><h3>Position</h3>
+    <div class="ls-row"><span>Side · shares</span><b id="x-shares">—</b></div>
+    <div class="ls-row"><span>Entry</span><b id="x-entry">—</b></div>
+    <div class="ls-row"><span>Now</span><b id="x-now">—</b></div>
+    <div class="ls-row"><span>P/L</span><b id="x-pl">—</b></div></div>
+  <div class="ls-card"><h3>Streaks</h3>
+    <div class="ls-row"><span>Current win streak</span><b id="s-cur" class="gold">0</b></div>
+    <div class="ls-row"><span>Longest</span><b id="s-long" class="gold">0</b></div></div>
+</div>
+<div class="ls-win" id="ls-win" hidden>WIN!</div>
+</body></html>

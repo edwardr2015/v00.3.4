@@ -272,6 +272,17 @@ def add_unified(sheets, db, *, quick):
             [f"Minute {m}: score (lower=better)", e["rounds"], json.dumps({k: round(v, 4) for k, v in e["brier"].items()}),
              "trust in models", json.dumps(e["trust"]), None] for m, e in sorted(think["minutes"].items())])
     _section(_part7)
+    def _fast():
+        from . import fastfav
+        sheets.table("Fast Favourite", ["Account","Market","Entry UTC","Side","Price","Shares","Cost","Status",
+            "Exit reason","Exit price","Proceeds","P&L","Outcome","Details"], [
+            ["Summary: "+a["name"], a["describe"], "Balance", a["balance"], "Trades", a["trades"], "Wins", a["wins"],
+             "Losses", a["losses"], "Net", a["net"], json.dumps(a["exits"]), "Would have lost but sold at a profit: "+str(a["would_have_lost_but_won"])]
+            for a in fastfav.accounts(db)] + [
+            [r["rule"],r["slug"],utc(r["time"]),r["side"],r["price"],r["quantity"],r["cost"],r["status"],r["exit_reason"],
+             r["exit_price"],r["proceeds"],r["pnl"],r["outcome"],r["details"]]
+            for r in db.execute("SELECT * FROM fast_trades ORDER BY time DESC LIMIT ?",(limit,))])
+    _section(_fast)
     sheets.table("Exit Shadow Comparison", ["Exit policy","Settled trades","Shadow exits","Wins","Net P&L",
         "Primary exit setting"], (
         [r["policy"],r["trades"],r["exits"],r["wins"],r["pnl"],unified.primary_exit()]
@@ -1438,7 +1449,7 @@ def write_research_workbook(database, output):
     wb.save(output)
 
 
-DECISION_SHEETS = ("Unified Scoreboard", "Unified Trades", "Selective $50 Account", "Selective $1000 at $50",
+DECISION_SHEETS = ("Unified Scoreboard", "Unified Trades", "Fast Favourite", "Selective $50 Account", "Selective $1000 at $50",
                    "Fresh Data Accounts", "1-Hour Fade Test", "Test Accounts", "Feed Referee", "Feed Lag Check",
                    "System Audit", "Brain", "Exit Shadow Comparison")
 

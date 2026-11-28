@@ -102,3 +102,8 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 ## 2.5.0 (build 28)
 - static/winsound.js: Web Audio unlock on first gesture/"Enable sound", decoded once, plays on win (autoplay policy was blocking <audio>.play from timers). Dashboard + /remote (main, selective50, live wins). Browser-tested: scripts/browser_check_sound.js (node playwright).
 - research-only panels hidden when /api/state lean=true; asset ?v=2.5.0 cache bust.
+
+## 2.6.0 (build 29)
+- prophet/fastfav.py: fast_scalp (take profit after both fees / reversal / 97c late, re-entry) and fast_hold; live trigger from feeds.live_brti: |gap|>=$30, 15 s move>=$5 same way, 60-165 s, ask 70-85c. Audit reconciles, brain ranks, sheet "Fast Favourite".
+- prophet/livescreen.py + static/livescreen.*: /live and /api/live-screen (round history from feed_ticks).
+- Stream Reader is separate: stream-reader/ and release/stream-reader.zip.

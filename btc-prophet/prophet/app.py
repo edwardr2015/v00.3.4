@@ -126,7 +126,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.5.0", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.0", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper
@@ -166,8 +166,8 @@ def create_app(db_path=None, collect=True, auth_required=True):
         if auth_required and not public and not display and not role:
             if request.url.path == "/":
                 return RedirectResponse("/login", status_code=303)
-            if request.url.path == "/remote":
-                return RedirectResponse("/login?next=/remote", status_code=303)
+            if request.url.path in ("/remote", "/live"):
+                return RedirectResponse("/login?next=" + request.url.path, status_code=303)
             return JSONResponse({"detail": "Sign in required"}, status_code=401)
         if (
             role == "viewer"
@@ -564,6 +564,16 @@ def create_app(db_path=None, collect=True, auth_required=True):
             for module in (feeds, fresh, hourly):
                 module.initialize(db)
             return audit.run(db, states=referee.states)
+
+    @app.get("/live")
+    def live_screen_page():
+        return FileResponse(STATIC / "livescreen.html")
+
+    @app.get("/api/live-screen")
+    def live_screen():
+        from . import livescreen
+        with store.connect() as db:
+            return livescreen.snapshot(store, db)
 
     @app.get("/api/brain")
     def brain_view():
