@@ -90,7 +90,7 @@ def test_scalp_reversal_exit_and_settlement_and_books_balance(tmp_path):
         assert checks["Test account fast_scalp reconciles"]["status"] == "PASS"
         assert checks["Test account fast_hold reconciles"]["status"] == "PASS"
         names = {a["rule"] for a in fastfav.accounts(db)}
-        assert names == {"fast_scalp", "fast_hold", "opening_gap", "big_jump"}
+        assert names == {"fast_scalp", "fast_hold", "opening_gap", "big_jump", "g30_wide", "adaptive", "adaptive_hold"}
 
 
 def test_live_screen_endpoint_and_page(tmp_path):
@@ -103,20 +103,16 @@ def test_live_screen_endpoint_and_page(tmp_path):
         assert s["decision"]["text"] == "WAITING" and s["real"]["cash"] == 50 and s["live_mode"] == "OFF"
 
 
-def test_opening_gap_logs_every_call_and_trades_only_when_cheap(tmp_path):
+def test_opening_gap_logs_every_call_but_no_longer_trades(tmp_path):
     store = setup(tmp_path)
     with store.connect() as db:
         ticks(db, 1000, {990: 60050.0, 1015: 60050.0})             # live $50 above the line at 0:15
-        obs(db, 1015, book(.58, .60))                              # UP still 60c: trade
-        t = trades(db, "opening_gap")
-        assert len(t) == 1 and t[0]["side"] == "UP" and t[0]["cost"] <= 3
+        obs(db, 1015, book(.58, .60))                              # UP 60c: 2.6.3 traded, 2.6.4 only logs
         obs(db, 1020, book(.58, .60))                              # one call per round
-        assert len(trades(db, "opening_gap")) == 1
+        assert not trades(db, "opening_gap")
         db.execute("INSERT INTO verified_markets VALUES ('r',1000,1300,'DOWN',60000,59990,1310,'f','{}')")
         fastfav.settle(db, 1320)
-        c = fastfav.calls(db)["opening_gap"]
-        assert c == dict(calls=1, right=0, traded=1, traded_right=0)   # the bot was wrong, and it is recorded
-        assert trades(db, "opening_gap")[0]["pnl"] < 0
+        assert fastfav.calls(db)["opening_gap"] == dict(calls=1, right=0, traded=0, traded_right=0)
 
 
 def test_opening_gap_call_logged_but_not_traded_when_expensive(tmp_path):
@@ -166,3 +162,54 @@ def test_big_jump_skips_when_market_already_caught_up_or_move_small(tmp_path):
         assert not trades(db, "big_jump")
         row = db.execute("SELECT side, traded FROM fast_calls WHERE rule='big_jump'").fetchone()
         assert tuple(row) == ("UP", 0)                                   # call still logged
+
+
+def test_wide_band_and_adaptive_copies_only_a_working_path(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0})
+        obs(db, 1095, book(.88, .90))                              # 90c: only the 70-92c account buys
+        assert not trades(db, "fast_hold") and len(trades(db, "g30_wide")) == 1
+        for rule in ("adaptive", "adaptive_hold"):
+            t = trades(db, rule)
+            assert len(t) == 1 and t[0]["price"] == .90
+            assert __import__("json").loads(t[0]["details"])["path"] == "g30_wide"
+
+
+def test_adaptive_sits_out_when_the_only_path_is_losing(tmp_path, monkeypatch):
+    monkeypatch.setitem(fastfav.ADAPT_PRIOR, "g30_wide", -.01)
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0})
+        obs(db, 1095, book(.73, .75))                              # every G30 path buys; none is "working"
+        assert trades(db, "g30_wide") and trades(db, "fast_hold")
+        assert not trades(db, "adaptive") and not trades(db, "adaptive_hold")
+
+
+def test_danger_exit_in_last_minute_and_hold_copy_keeps(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        ticks(db, 1000, {1080: 60010.0, 1095: 60045.0, 1239: 60045.0, 1240: 60005.0, 1250: 60005.0})
+        obs(db, 1095, book(.73, .75))
+        obs(db, 1230, book(.90, .91))                              # 70 s left, still far: keep
+        assert trades(db, "adaptive")[0]["status"] == "OPEN"
+        obs(db, 1250, book(.62, .64))                              # 50 s left, projected average ~ $12 from line
+        a = trades(db, "adaptive")[0]
+        assert a["status"] == "SOLD" and a["exit_reason"] == "DANGER"
+        assert trades(db, "adaptive_hold")[0]["status"] == "OPEN"
+        db.execute("INSERT INTO verified_markets VALUES ('r',1000,1300,'DOWN',60000,59995,1310,'f','{}')")
+        fastfav.settle(db, 1320)
+        acct = {x["rule"]: x for x in fastfav.accounts(db, since=0)}
+        assert acct["adaptive"]["sold_then_lost"] == 1 and acct["adaptive"]["net"] > acct["adaptive_hold"]["net"]
+        checks = {c["name"]: c for c in audit.run(db)["checks"]}
+        for r in ("adaptive", "adaptive_hold", "g30_wide"):
+            assert checks[f"Test account {r} reconciles"]["status"] == "PASS"
+
+
+def test_no_new_buys_in_last_minute(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        calm(db, 500, 1245)
+        ticks(db, 1000, {1245: 60000.0, 1255: 60035.0})           # big jump with 45 s left
+        obs(db, 1255, book(.60, .62))
+        assert not trades(db, "big_jump") and not trades(db, "adaptive")

@@ -52,7 +52,9 @@ def snapshot(store, db, now=None):
     ledger = live.ledger(db, now) if _table(db, "live_orders") else dict(cash=live.BANKROLL, pnl=0, trades=0, wins=0, losses=0)
     real_results = [r[0] for r in db.execute("SELECT pnl FROM live_orders WHERE pnl IS NOT NULL ORDER BY time")] \
         if _table(db, "live_orders") else []
-    fast = {a["rule"]: a for a in fastfav.accounts(db)} if _table(db, "fast_accounts") else {}
+    import datetime
+    midnight = datetime.datetime.fromtimestamp(now).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    fast = {a["rule"]: a for a in fastfav.accounts(db, since=midnight)} if _table(db, "fast_accounts") else {}
     scalp_results = [r[0] for r in db.execute("SELECT pnl FROM fast_trades WHERE rule='fast_scalp' AND pnl IS NOT NULL ORDER BY closed")] \
         if _table(db, "fast_trades") else []
     seq = real_results or scalp_results
@@ -73,7 +75,7 @@ def snapshot(store, db, now=None):
         live_price=price, gap=(price - opening) if price and opening else None, up_bid=up_bid, up_ask=up_ask,
         decision=decision, position=position, live_mode=live.mode(store),
         real=dict(cash=ledger["cash"], pnl=ledger["pnl"], trades=ledger["trades"], wins=ledger["wins"], losses=ledger["losses"]),
-        scalp=fast.get("fast_scalp"), hold=fast.get("fast_hold"), jump=fast.get("big_jump"),
+        scalp=fast.get("fast_scalp"), hold=fast.get("fast_hold"), jump=fast.get("big_jump"), wide=fast.get("g30_wide"), adaptive=fast.get("adaptive"), adaptive_hold=fast.get("adaptive_hold"),
         streak=dict(current=st["length"] if st.get("current") == "WIN" else 0, longest=st["longest"]["WIN"]),
         main=dict(balance=main["balance"], net=main["all_time"]["net"], played=main["all_time"]["played"],
                   wins=main["all_time"]["wins"]) if main else None)

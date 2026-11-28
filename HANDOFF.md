@@ -117,3 +117,8 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 ## 2.6.3 (build 32)
 - fastfav big_jump: |live(now)-live(now-10)|>=$25, 30-270 s, left>=30, side = jump direction; fair_up() from feed_ticks 10-min 1 s vol (settlement-average variance); trade if .05<ask<.95 and fair-(ask+fee)>=3c; hold; one call/round logged in fast_calls. Live screen row "Big jump".
 - Evidence (sims/edge3.py, sharp_hist.py): market mid tracks live fair value from ~9-12 s earlier (17 live rounds, 2 s book polling); spread 1c 80%; $25+/10 s jumps on 5,097 past rounds +15c (earlier, 28) / +10c (later, 33) per $1, not proven; $10-15 jumps lose on later days.
+
+## 2.6.4 (build 33)
+- fastfav: g30_wide (70-92c hold); NO_BUY_LAST 60 s and MAX_PRICE 92c for new buys; opening_gap calls only.
+- adaptive / adaptive_hold: copy a trade opened this second by g30_wide / big_jump / fast_hold whose score (last 200 settled pnl/cost, mean - 2*SE, needs 30; else ADAPT_PRIOR backtest) > 0, best score wins. adaptive has DANGER exit: last 60 s, projected 60-s average (locked feed_ticks+basis since end-60, rest = live) within $15 of line or past it -> sell at bid. accounts(): today, sold_then_lost, sold_a_winner.
+- Evidence (research/edge/): stress.py (G30 70-85 -0.1c/$1, big jump +5c, opening gap -9.5c); adapt2.py careful adaptive $50->$103-104 on 5,613 rounds, +3.3 to +4.6c/$1, both halves positive; last60.py: within $15 of line in last minute loses 27-34%.

@@ -126,6 +126,13 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.4
+- Adaptive paper accounts: each round the bot copies a trade from whichever path is working lately (G30 wide, big jump, G30 70-85c). A path counts as working only if its recent profit per $1, minus a safety margin, is above zero; until it has 30 trades the backtest result stands in. Otherwise it sits out.
+- Danger exit ("Adaptive · danger exit"): in the last 60 seconds, if the projected official 60-second average is within $15 of the line (or past it), sell. In past rounds those trades lost 27-34% of the time even when they looked won. "Adaptive · hold" makes the same picks and holds, so you can see whether the exit saves money. Reports count "sold, then it flipped" and "sold a winner".
+- G30 wide account: same entry as G30, pays 70-92c, holds.
+- No new buys in the last 60 seconds and never above 92c. Opening gap now only logs its calls (it lost money in testing).
+- Live screen: today's profit for the adaptive account and what it would be at $25 trades.
+
 ## 2.6.3
 - Big jump paper account: when live Bitcoin jumps $25+ in 10 seconds, buy the side it jumped toward if the market price has not caught up (our live fair value beats the ask plus fee by 3c or more). One trade per round, holds to the result. Every jump call is logged right or wrong. On past rounds this made about +15c (earlier days) and +10c (later days) per $1 over 61 trades: promising, not proven. Shown on the live screen.
 

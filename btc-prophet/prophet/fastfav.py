@@ -14,6 +14,13 @@ BIG JUMP (2.6.3) When live Bitcoin jumps $25+ in 10 seconds, buy the side it jum
         Every jump call is logged right or wrong. Past rounds: about +15c (earlier days) and +10c (later days)
         per $1 on 61 trades: promising, NOT proven.
 
+2.6.4   G30 wide (70-92c, hold). Opening gap now LOGS calls only (it lost money in testing). No new buys in
+        the last 60 s and never above 92c. ADAPTIVE: copies a trade from whichever path is working lately
+        (recent result per $1 minus a safety margin must be above zero; until a path has 30 trades the
+        backtest result stands in). "Adaptive" has the DANGER exit: in the last 60 s, if the projected
+        official 60-second average is within $15 of the line (or past it), sell. "Adaptive · hold" holds,
+        so the two show whether the danger exit saves money.
+
 $50 each, $3 trades, never below $0, never topped up. Fees use the market's fee rate on both sides.
 """
 import json
@@ -25,9 +32,17 @@ WINDOW = (60, 165)
 BAND = (.70, .85)
 LATE_SECONDS, LATE_PRICE = 15, .97
 OPEN_WINDOW, OPEN_GAP, OPEN_CAP = (5, 25), 40.0, .70
-JUMP, JUMP_SECONDS, JUMP_EDGE, JUMP_WINDOW = 25.0, 10, .03, (30, 270)
+JUMP, JUMP_SECONDS, JUMP_EDGE, JUMP_WINDOW = 25.0, 10, .03, (30, 240)
+WIDE_BAND, MAX_PRICE, NO_BUY_LAST = (.70, .92), .92, 60
+DANGER_SECONDS, DANGER_GAP = 60, 15.0
+ADAPT_SOURCES = ("g30_wide", "big_jump", "fast_hold")
+ADAPT_WINDOW, ADAPT_MIN, ADAPT_HAIRCUT = 200, 30, 2.0
+ADAPT_PRIOR = {"g30_wide": .016, "big_jump": .06, "fast_hold": -.006}   # backtest profit per $1, used until 30 live trades
 ACCOUNTS = {
-    "opening_gap": ("Opening gap", "First 25 s: live BTC $40+ away from the price to beat (an average) · buy that side ≤70¢ · holds"),
+    "adaptive": ("Adaptive · danger exit", "Copies the path that is working lately (or sits out) · sells in the last 60 s if the projected average is within $15 of the line"),
+    "adaptive_hold": ("Adaptive · hold", "Same picks · holds to the official result"),
+    "g30_wide": ("G30 wide · hold", "Live BTC $30+ past the line and moving · 1:00–2:45 · 70–92¢ · holds"),
+    "opening_gap": ("Opening gap (calls only)", "First 25 s: live BTC $40+ away from the line · logs its call right or wrong · no trades since 2.6.4"),
     "fast_scalp": ("Fast favourite · take any profit", "Live BTC $30+ past the line and moving · 70–85¢ · sells at first profit after fees, on reversal or at 97¢+ late · may re-enter"),
     "fast_hold": ("Fast favourite · hold", "Same entry · holds to the official result"),
     "big_jump": ("Big jump", "Live BTC jumps $25+ in 10 s · buy that side if the market has not caught up (3¢+ below fair) · holds"),
@@ -90,7 +105,7 @@ def observe(db, slug, now, details, book, terms, mode):
     elapsed, left = now - start, end - now
     _opening_gap(db, slug, now, start, end, elapsed, opening, live, ask, theta)
     _big_jump(db, slug, now, end, elapsed, opening, live, ask, theta)
-    for rule in ("fast_scalp", "fast_hold"):
+    for rule in ("fast_scalp", "fast_hold", "g30_wide"):
         open_ = db.execute("SELECT * FROM fast_trades WHERE rule=? AND slug=? AND status='OPEN'", (rule, slug)).fetchone()
         if open_ and rule == "fast_scalp":
             side, b = open_["side"], bid[open_["side"]]
@@ -111,13 +126,14 @@ def observe(db, slug, now, details, book, terms, mode):
             continue
         if rule == "fast_hold" and db.execute("SELECT 1 FROM fast_trades WHERE rule=? AND slug=?", (rule, slug)).fetchone():
             continue                                    # hold account: one trade per round
-        if not WINDOW[0] <= elapsed <= WINDOW[1] or left < 30:
+        if not WINDOW[0] <= elapsed <= WINDOW[1] or left < NO_BUY_LAST:
             continue
         side, why = signal(db, now, start, opening)
         if side is None:
             continue
         p = ask[side]
-        if not BAND[0] <= p <= BAND[1]:
+        band = WIDE_BAND if rule == "g30_wide" else BAND
+        if not band[0] <= p <= band[1]:
             continue
         balance = _balance(db, rule, now)
         per_share = p + _fee(theta, p)
@@ -128,6 +144,72 @@ def observe(db, slug, now, details, book, terms, mode):
         db.execute("""INSERT INTO fast_trades(rule,slug,end,side,time,price,quantity,cost,status,details)
             VALUES (?,?,?,?,?,?,?,?,'OPEN',?)""", (rule, slug, end, side, now, p, qty, cost,
                                                   json.dumps(dict(why, elapsed=elapsed, opening=opening))))
+        db.execute("UPDATE fast_accounts SET balance=round(balance-?,10) WHERE rule=?", (cost, rule))
+    _adaptive(db, slug, now, end, opening, live, ask, bid, theta)
+
+
+def score(db, rule):
+    """Recent profit per $1 minus a safety margin; the backtest result until the path has 30 live trades."""
+    rows = [r[0] / r[1] for r in db.execute("""SELECT pnl, cost FROM fast_trades WHERE rule=? AND pnl IS NOT NULL
+        AND cost>0 ORDER BY closed DESC LIMIT ?""", (rule, ADAPT_WINDOW))]
+    if len(rows) < ADAPT_MIN:
+        return ADAPT_PRIOR.get(rule, -1.0), len(rows), "backtest"
+    mean = sum(rows) / len(rows)
+    sd = math.sqrt(sum((x - mean) ** 2 for x in rows) / len(rows))
+    return mean - ADAPT_HAIRCUT * sd / math.sqrt(len(rows)), len(rows), "live"
+
+
+def projected_average(db, now, end, live):
+    """The official result uses the 60-second average before close: seconds already passed are locked in,
+    the rest assumed to stay at the live price."""
+    from . import feeds
+    if live is None:
+        return None
+    b = feeds.basis(db)
+    locked = [c + b for (c,) in db.execute("SELECT consensus FROM feed_ticks WHERE time>=? AND time<=? AND consensus IS NOT NULL",
+                                           (int(end - 60), int(now)))]
+    left = max(0.0, end - now)
+    return (sum(locked) + live * left) / (len(locked) + left) if (locked or left) else None
+
+
+def _adaptive(db, slug, now, end, opening, live, ask, bid, theta):
+    left = end - now
+    # danger exit (adaptive only)
+    t = db.execute("SELECT * FROM fast_trades WHERE rule='adaptive' AND slug=? AND status='OPEN'", (slug,)).fetchone()
+    if t and left <= DANGER_SECONDS and opening:
+        proj = projected_average(db, now, end, live)
+        if proj is not None and (proj - opening if t["side"] == "UP" else opening - proj) < DANGER_GAP:
+            b = bid[t["side"]]
+            sale = t["quantity"] * (b - _fee(theta, b))
+            db.execute("""UPDATE fast_trades SET status='SOLD', exit_reason='DANGER', closed=?, exit_price=?, proceeds=?, pnl=?
+                WHERE id=?""", (now, b, round(sale, 6), round(sale - t["cost"], 6), t["id"]))
+            db.execute("UPDATE fast_accounts SET balance=round(balance+?,10) WHERE rule='adaptive'", (sale,))
+    # entry: copy a trade a working path opened right now
+    if db.execute("SELECT 1 FROM fast_trades WHERE rule='adaptive_hold' AND slug=?", (slug,)).fetchone():
+        return
+    fresh = db.execute(f"""SELECT * FROM fast_trades WHERE slug=? AND time=? AND rule IN ({",".join("?" * len(ADAPT_SOURCES))})""",
+                       (slug, now, *ADAPT_SOURCES)).fetchall()
+    best = None
+    for r in fresh:
+        sc, n, src = score(db, r["rule"])
+        if sc > 0 and (best is None or sc > best[0]):
+            best = (sc, n, src, r)
+    if not best:
+        return
+    sc, n, src, r = best
+    p = r["price"]
+    if p > MAX_PRICE or left < NO_BUY_LAST:
+        return
+    per_share = p + _fee(theta, p)
+    for rule in ("adaptive", "adaptive_hold"):
+        balance = _balance(db, rule, now)
+        qty = math.floor(min(STAKE, balance) / per_share * 100) / 100
+        if balance < STAKE or qty <= 0:
+            continue
+        cost = round(qty * per_share, 6)
+        db.execute("""INSERT INTO fast_trades(rule,slug,end,side,time,price,quantity,cost,status,details)
+            VALUES (?,?,?,?,?,?,?,?,'OPEN',?)""", (rule, slug, end, r["side"], now, p, qty, cost, json.dumps(dict(
+                path=r["rule"], score=round(sc, 4), path_trades=n, score_from=src))))
         db.execute("UPDATE fast_accounts SET balance=round(balance-?,10) WHERE rule=?", (cost, rule))
 
 
@@ -145,7 +227,7 @@ def _opening_gap(db, slug, now, start, end, elapsed, opening, live, ask, theta):
     p = ask[side]
     traded = 0
     balance = _balance(db, rule, now)
-    if .05 < p <= OPEN_CAP and balance >= STAKE:
+    if False and .05 < p <= OPEN_CAP and balance >= STAKE:      # 2.6.4: calls only, it lost money in testing
         per_share = p + _fee(theta, p)
         qty = math.floor(STAKE / per_share * 100) / 100
         if qty > 0:
@@ -195,7 +277,7 @@ def _big_jump(db, slug, now, end, elapsed, opening, live, ask, theta):
     edge = fair - per_share
     traded = 0
     balance = _balance(db, rule, now)
-    if .05 < p < .95 and edge >= JUMP_EDGE and balance >= STAKE:
+    if .05 < p <= MAX_PRICE and edge >= JUMP_EDGE and balance >= STAKE and left >= NO_BUY_LAST:
         qty = math.floor(STAKE / per_share * 100) / 100
         if qty > 0:
             cost = round(qty * per_share, 6)
@@ -233,7 +315,7 @@ def settle(db, now):
             db.execute("UPDATE fast_trades SET outcome=? WHERE id=?", (t["verified"], t["id"]))
 
 
-def accounts(db):
+def accounts(db, since=None):
     out = []
     for rule, (name, describe) in ACCOUNTS.items():
         acct = db.execute("SELECT * FROM fast_accounts WHERE rule=?", (rule,)).fetchone()
@@ -245,12 +327,16 @@ def accounts(db):
             if r["status"] == "SOLD":
                 exits[r["exit_reason"]] = exits.get(r["exit_reason"], 0) + 1
         saved = sum(1 for r in rows if r["status"] == "SOLD" and r["outcome"] and r["outcome"] != r["side"] and r["pnl"] > 0)
+        avoided = sum(1 for r in rows if r["status"] == "SOLD" and r["outcome"] and r["outcome"] != r["side"])   # sold, then it flipped
+        gave_up = sum(1 for r in rows if r["status"] == "SOLD" and r["outcome"] and r["outcome"] == r["side"])   # sold a trade that won
+        today = round(sum(r[0] for r in db.execute("SELECT pnl FROM fast_trades WHERE rule=? AND pnl IS NOT NULL AND closed>=?",
+                                                  (rule, since))), 4) if since else None
         c = calls(db).get(rule)
         if c:
             describe = describe + f" · its calls right {c['right']}/{c['calls']}"
         out.append(dict(rule=rule, name=name, describe=describe, calls=c, start=STARTING_CASH, stake=STAKE,
                         balance=acct["balance"] if acct else STARTING_CASH, trades=len(pnl),
                         wins=sum(p > 0 for p in pnl), losses=sum(p <= 0 for p in pnl), net=round(sum(pnl), 4),
-                        exits=exits, would_have_lost_but_won=saved,
+                        exits=exits, would_have_lost_but_won=saved, today=today, sold_then_lost=avoided, sold_a_winner=gave_up,
                         open=db.execute("SELECT count(*) FROM fast_trades WHERE rule=? AND status='OPEN'", (rule,)).fetchone()[0]))
     return out

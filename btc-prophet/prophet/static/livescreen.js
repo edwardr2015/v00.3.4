@@ -40,6 +40,9 @@ async function tick(){
   const rows=[['Real money',s.real.trades?`${money(s.real.cash)} · ${s.real.wins}W ${s.real.losses}L`:'not trading'],
     ['Fast favourite · take profit',s.scalp?`${money(s.scalp.balance)} · ${s.scalp.wins}W ${s.scalp.losses}L · ${money(s.scalp.net)}`:'—'],
     ['Fast favourite · hold',s.hold?`${money(s.hold.balance)} · ${s.hold.wins}W ${s.hold.losses}L · ${money(s.hold.net)}`:'—'],
+    ['Adaptive · danger exit',s.adaptive?`${money(s.adaptive.balance)} · ${s.adaptive.wins}W ${s.adaptive.losses}L · today ${money(s.adaptive.today)} (at $25 trades ${money(s.adaptive.today*25/3)})`:'—'],
+    ['Adaptive · hold',s.adaptive_hold?`${money(s.adaptive_hold.balance)} · ${s.adaptive_hold.wins}W ${s.adaptive_hold.losses}L · today ${money(s.adaptive_hold.today)}`:'—'],
+    ['G30 wide 70–92¢',s.wide?`${money(s.wide.balance)} · ${s.wide.wins}W ${s.wide.losses}L · ${money(s.wide.net)}`:'—'],
     ['Big jump',s.jump?`${money(s.jump.balance)} · ${s.jump.wins}W ${s.jump.losses}L · ${money(s.jump.net)}`:'—'],
     ['Main $1,000 paper',s.main?`${money(s.main.balance)} · net ${money(s.main.net)}`:'—']];
   $('ls-accounts').replaceChildren(...rows.map(([a,b])=>{const r=document.createElement('div');r.className='ls-row';const x=document.createElement('span');x.textContent=a;const y=document.createElement('b');y.textContent=b;r.append(x,y);return r;}));

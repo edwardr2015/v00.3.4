@@ -1,1 +1,1 @@
-{"build": 32, "file": "ai-btc-prophet-2.6.3.zip", "sha256": "0c9e38f4ad8412edde08f0aeb90a2379aae4d464a7425ab8d710126eab2450c8", "notes": "2.6.3: big-jump paper account (buys right after a $25+ jump if the market has not caught up)"}
+{"build": 33, "file": "ai-btc-prophet-2.6.4.zip", "sha256": "6eb6351ddd9694c1254b64f1adf934405257eac2d720e2d83468725f58923fa4", "notes": "2.6.4: adaptive paper accounts with last-minute danger exit, G30 wide 70-92c, no buys in last 60 s, opening gap calls only"}
