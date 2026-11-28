@@ -73,7 +73,7 @@ def snapshot(store, db, now=None):
         live_price=price, gap=(price - opening) if price and opening else None, up_bid=up_bid, up_ask=up_ask,
         decision=decision, position=position, live_mode=live.mode(store),
         real=dict(cash=ledger["cash"], pnl=ledger["pnl"], trades=ledger["trades"], wins=ledger["wins"], losses=ledger["losses"]),
-        scalp=fast.get("fast_scalp"), hold=fast.get("fast_hold"),
+        scalp=fast.get("fast_scalp"), hold=fast.get("fast_hold"), jump=fast.get("big_jump"),
         streak=dict(current=st["length"] if st.get("current") == "WIN" else 0, longest=st["longest"]["WIN"]),
         main=dict(balance=main["balance"], net=main["all_time"]["net"], played=main["all_time"]["played"],
                   wins=main["all_time"]["wins"]) if main else None)

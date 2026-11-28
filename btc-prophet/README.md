@@ -126,6 +126,9 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.3
+- Big jump paper account: when live Bitcoin jumps $25+ in 10 seconds, buy the side it jumped toward if the market price has not caught up (our live fair value beats the ask plus fee by 3c or more). One trade per round, holds to the result. Every jump call is logged right or wrong. On past rounds this made about +15c (earlier days) and +10c (later days) per $1 over 61 trades: promising, not proven. Shown on the live screen.
+
 ## 2.6.2
 - Opening gap paper account: in the first 25 s, if live BTC is $40+ away from the price to beat (which is a one-minute average), buy that side at 70c or less and hold. Every call is logged right or wrong, traded or not ("its calls right X/Y").
 

@@ -9,6 +9,11 @@ EXITS   (scalp account) sell at the first real profit after BOTH fees; sell if B
         (hold account) same entry, no exits: holds to the official result. Comparing the two shows
         whether the exits really add money.
 
+BIG JUMP (2.6.3) When live Bitcoin jumps $25+ in 10 seconds, buy the side it jumped toward if the market price
+        has not caught up yet (our live fair value beats the ask plus fee by 3c+). One trade per round, holds.
+        Every jump call is logged right or wrong. Past rounds: about +15c (earlier days) and +10c (later days)
+        per $1 on 61 trades: promising, NOT proven.
+
 $50 each, $3 trades, never below $0, never topped up. Fees use the market's fee rate on both sides.
 """
 import json
@@ -20,10 +25,12 @@ WINDOW = (60, 165)
 BAND = (.70, .85)
 LATE_SECONDS, LATE_PRICE = 15, .97
 OPEN_WINDOW, OPEN_GAP, OPEN_CAP = (5, 25), 40.0, .70
+JUMP, JUMP_SECONDS, JUMP_EDGE, JUMP_WINDOW = 25.0, 10, .03, (30, 270)
 ACCOUNTS = {
     "opening_gap": ("Opening gap", "First 25 s: live BTC $40+ away from the price to beat (an average) · buy that side ≤70¢ · holds"),
     "fast_scalp": ("Fast favourite · take any profit", "Live BTC $30+ past the line and moving · 70–85¢ · sells at first profit after fees, on reversal or at 97¢+ late · may re-enter"),
     "fast_hold": ("Fast favourite · hold", "Same entry · holds to the official result"),
+    "big_jump": ("Big jump", "Live BTC jumps $25+ in 10 s · buy that side if the market has not caught up (3¢+ below fair) · holds"),
 }
 
 
@@ -82,6 +89,7 @@ def observe(db, slug, now, details, book, terms, mode):
     live = _live(db, now)
     elapsed, left = now - start, end - now
     _opening_gap(db, slug, now, start, end, elapsed, opening, live, ask, theta)
+    _big_jump(db, slug, now, end, elapsed, opening, live, ask, theta)
     for rule in ("fast_scalp", "fast_hold"):
         open_ = db.execute("SELECT * FROM fast_trades WHERE rule=? AND slug=? AND status='OPEN'", (rule, slug)).fetchone()
         if open_ and rule == "fast_scalp":
@@ -148,6 +156,56 @@ def _opening_gap(db, slug, now, start, end, elapsed, opening, live, ask, theta):
             db.execute("UPDATE fast_accounts SET balance=round(balance-?,10) WHERE rule=?", (cost, rule))
             traded = 1
     db.execute("INSERT INTO fast_calls VALUES (?,?,?,?,?,?,?,?,NULL,NULL)", (rule, slug, end, now, side, gap, p, traded))
+
+
+def fair_up(db, now, left, opening, live):
+    """Our live chance that UP wins: live price vs the price to beat, scaled by the last 10 minutes of
+    one-second moves; the last minute counts less because settlement uses a 60-second average."""
+    rows = [r[0] for r in db.execute("SELECT consensus FROM feed_ticks WHERE time>? AND time<=? AND consensus IS NOT NULL "
+                                     "ORDER BY time", (int(now) - 600, int(now)))]
+    if len(rows) < 120 or not opening or live is None or left <= 0:
+        return None
+    r = [math.log(b / a) for a, b in zip(rows, rows[1:]) if a and b]
+    sig2 = sum(x * x for x in r) / len(r)
+    var = sig2 * ((left - 60) + 20) if left > 60 else sig2 * (left / 60) ** 2 * left / 3
+    if var <= 0:
+        return None
+    z = math.log(live / opening) / math.sqrt(var)
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
+def _big_jump(db, slug, now, end, elapsed, opening, live, ask, theta):
+    """A $25+ jump in 10 s: log the call (right or wrong); trade only if the market price is still behind."""
+    rule = "big_jump"
+    left = end - now
+    if not JUMP_WINDOW[0] <= elapsed <= JUMP_WINDOW[1] or left < 30 or live is None or not opening:
+        return
+    if db.execute("SELECT 1 FROM fast_calls WHERE rule=? AND slug=?", (rule, slug)).fetchone():
+        return                                          # one call per round
+    before = _live(db, now - JUMP_SECONDS)
+    if before is None or abs(live - before) < JUMP:
+        return
+    side = "UP" if live > before else "DOWN"
+    f = fair_up(db, now, left, opening, live)
+    if f is None:
+        return
+    fair = f if side == "UP" else 1 - f
+    p = ask[side]
+    per_share = p + _fee(theta, p)
+    edge = fair - per_share
+    traded = 0
+    balance = _balance(db, rule, now)
+    if .05 < p < .95 and edge >= JUMP_EDGE and balance >= STAKE:
+        qty = math.floor(STAKE / per_share * 100) / 100
+        if qty > 0:
+            cost = round(qty * per_share, 6)
+            db.execute("""INSERT INTO fast_trades(rule,slug,end,side,time,price,quantity,cost,status,details)
+                VALUES (?,?,?,?,?,?,?,?,'OPEN',?)""", (rule, slug, end, side, now, p, qty, cost, json.dumps(dict(
+                    jump=round(live - before, 2), fair=round(fair, 4), edge=round(edge, 4), elapsed=elapsed, opening=opening))))
+            db.execute("UPDATE fast_accounts SET balance=round(balance-?,10) WHERE rule=?", (cost, rule))
+            traded = 1
+    db.execute("INSERT INTO fast_calls VALUES (?,?,?,?,?,?,?,?,NULL,NULL)",
+               (rule, slug, end, now, side, round(live - before, 2), p, traded))
 
 
 def calls(db):

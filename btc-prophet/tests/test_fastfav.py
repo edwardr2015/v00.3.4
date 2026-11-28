@@ -90,7 +90,7 @@ def test_scalp_reversal_exit_and_settlement_and_books_balance(tmp_path):
         assert checks["Test account fast_scalp reconciles"]["status"] == "PASS"
         assert checks["Test account fast_hold reconciles"]["status"] == "PASS"
         names = {a["rule"] for a in fastfav.accounts(db)}
-        assert names == {"fast_scalp", "fast_hold", "opening_gap"}
+        assert names == {"fast_scalp", "fast_hold", "opening_gap", "big_jump"}
 
 
 def test_live_screen_endpoint_and_page(tmp_path):
@@ -126,3 +126,43 @@ def test_opening_gap_call_logged_but_not_traded_when_expensive(tmp_path):
         obs(db, 1015, book(.10, .12))                              # DOWN costs 90c: no trade, call still logged
         assert not trades(db, "opening_gap")
         assert db.execute("SELECT side, traded FROM fast_calls").fetchone()[:] == ("DOWN", 0)
+
+
+def calm(db, start, end, price=60000.0):
+    """Ten quiet minutes of live prices with small up/down wiggles, so volatility is known."""
+    for t in range(start, end):
+        db.execute("INSERT OR REPLACE INTO feed_ticks VALUES (?,?,?,?)", (t, price + (1 if t % 2 else -1), 4, "{}"))
+
+
+def test_big_jump_buys_when_market_is_behind_and_logs_the_call(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        calm(db, 500, 1150)
+        ticks(db, 1000, {1150: 60000.0, 1155: 60015.0, 1160: 60032.0})   # +$32 in 10 s at 2:40
+        obs(db, 1160, book(.60, .62))                                    # market still at 62c: behind
+        t = trades(db, "big_jump")
+        assert len(t) == 1 and t[0]["side"] == "UP" and t[0]["cost"] <= 3
+        d = __import__("json").loads(t[0]["details"])
+        assert d["jump"] >= 25 and d["edge"] >= .03
+        obs(db, 1162, book(.60, .62))                                    # one per round
+        assert len(trades(db, "big_jump")) == 1
+        db.execute("INSERT INTO verified_markets VALUES ('r',1000,1300,'UP',60000,60030,1310,'f','{}')")
+        fastfav.settle(db, 1320)
+        assert fastfav.calls(db)["big_jump"] == dict(calls=1, right=1, traded=1, traded_right=1)
+        assert trades(db, "big_jump")[0]["pnl"] > 0
+        checks = {c["name"]: c for c in audit.run(db)["checks"]}
+        assert checks["Test account big_jump reconciles"]["status"] == "PASS"
+
+
+def test_big_jump_skips_when_market_already_caught_up_or_move_small(tmp_path):
+    store = setup(tmp_path)
+    with store.connect() as db:
+        calm(db, 500, 1150)
+        ticks(db, 1000, {1150: 60000.0, 1160: 60010.0})                  # only +$10: no call
+        obs(db, 1160, book(.55, .57))
+        assert not db.execute("SELECT 1 FROM fast_calls WHERE rule='big_jump'").fetchone()
+        ticks(db, 1000, {1160: 60010.0, 1170: 60040.0})                  # +$30, but the market is already 99c
+        obs(db, 1170, book(.98, .99))
+        assert not trades(db, "big_jump")
+        row = db.execute("SELECT side, traded FROM fast_calls WHERE rule='big_jump'").fetchone()
+        assert tuple(row) == ("UP", 0)                                   # call still logged

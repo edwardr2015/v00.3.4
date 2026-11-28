@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "3b03e5ed97592f006ff31d9464de9e7a9a9b2f036f2ad780fca59b6c7ab5e797",
-  "bytes": 29724
+  "sha256": "57fcc1a7a25cb42df10d687fcce9de29ea467cf4bc4ee4d7334e99e0f15ff932",
+  "bytes": 30161
  },
  {
   "path": "Start Prophet.command",
@@ -81,7 +81,7 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "4382842c4d8af3ff699d7e19f256d96b286fb162c28e0a113ec3363e053ab1ee",
+  "sha256": "81532c375853f015c2d66cc1e5f392438160e31125a783099eb1d9f683d14d3c",
   "bytes": 52525
  },
  {
@@ -151,8 +151,8 @@
  },
  {
   "path": "prophet/fastfav.py",
-  "sha256": "2be5deb912071a251cdcddb697a5f2684d29da73f9c2e92030530ae2fd17be15",
-  "bytes": 10571
+  "sha256": "8cd4186969f66c2066503c0663b373c143057c796a4561fa79270fb5bcacef14",
+  "bytes": 13859
  },
  {
   "path": "prophet/feed_check.py",
@@ -216,8 +216,8 @@
  },
  {
   "path": "prophet/livescreen.py",
-  "sha256": "d3849bcdf9d56c971adef8495baf74f615a746f9194004fac4c7f62557cdec22",
-  "bytes": 5957
+  "sha256": "b5996d4fb1455cea549bdeb05c1f8492b675aec3e304a84c4ffb3a2dc8018bed",
+  "bytes": 5984
  },
  {
   "path": "prophet/model_paper.py",
@@ -266,7 +266,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "d3ea1beb9ab49c98ba0591f43f463d43baf7a7c18ed5512803f0962cb933a892",
+  "sha256": "4412e3493d8692d17a93ce74bf7e04e6b48a7afb451ce198e8c7f90af234734d",
   "bytes": 8895
  },
  {
@@ -346,13 +346,13 @@
  },
  {
   "path": "prophet/static/livescreen.html",
-  "sha256": "25ee0435b87c39ab405ca042fa1526a1698a325a79e0215de5cc55666bd0ab45",
+  "sha256": "112eb30225220ca6d7bd5e48e6fd98f667eec3a92dbd044b0fd2653c68d7d59b",
   "bytes": 5793
  },
  {
   "path": "prophet/static/livescreen.js",
-  "sha256": "9bb3e6d9991873b8dfd42db40566cabfec5da5dff3fe774c59b44751db9dd6f3",
-  "bytes": 5667
+  "sha256": "94fbfe1fc68a7461062872a3860e2e3c71598b9bd1b5f00051443283841d607a",
+  "bytes": 5786
  },
  {
   "path": "prophet/static/login.html",
@@ -466,7 +466,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "7ad6f37ba0a614d57dad7adc353f0c7e5e27aa6717d83fd405962c897bac0bf4",
+  "sha256": "7b26d1299d87dc32e8f4dd1ac3e027bec41d6bc39b0ff7b8609381798a98e502",
   "bytes": 897
  },
  {
@@ -641,8 +641,8 @@
  },
  {
   "path": "tests/test_fastfav.py",
-  "sha256": "a37b3aa88c36132d8e0cfbfe7d4dfd4fb0fd95225f847d6e4f6a392b3cd8b12d",
-  "bytes": 6467
+  "sha256": "84a0f6b9f36f1c72e44d860e093888cad4b4674fef190986fa07817aa187add5",
+  "bytes": 8684
  },
  {
   "path": "tests/test_history.py",

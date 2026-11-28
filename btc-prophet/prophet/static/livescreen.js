@@ -40,6 +40,7 @@ async function tick(){
   const rows=[['Real money',s.real.trades?`${money(s.real.cash)} · ${s.real.wins}W ${s.real.losses}L`:'not trading'],
     ['Fast favourite · take profit',s.scalp?`${money(s.scalp.balance)} · ${s.scalp.wins}W ${s.scalp.losses}L · ${money(s.scalp.net)}`:'—'],
     ['Fast favourite · hold',s.hold?`${money(s.hold.balance)} · ${s.hold.wins}W ${s.hold.losses}L · ${money(s.hold.net)}`:'—'],
+    ['Big jump',s.jump?`${money(s.jump.balance)} · ${s.jump.wins}W ${s.jump.losses}L · ${money(s.jump.net)}`:'—'],
     ['Main $1,000 paper',s.main?`${money(s.main.balance)} · net ${money(s.main.net)}`:'—']];
   $('ls-accounts').replaceChildren(...rows.map(([a,b])=>{const r=document.createElement('div');r.className='ls-row';const x=document.createElement('span');x.textContent=a;const y=document.createElement('b');y.textContent=b;r.append(x,y);return r;}));
   if(lastWins!=null&&wins>lastWins)celebrate();lastWins=wins;

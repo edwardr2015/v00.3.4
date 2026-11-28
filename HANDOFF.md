@@ -113,3 +113,7 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 
 ## 2.6.2 (build 31)
 - fastfav opening_gap: 5-25 s, |live-ptb|>=$40, ask<=70c, hold; fast_calls logs every call + right/wrong. Sim (ideas.py): $40/70c +8.9c/$1 on 132 (earlier +29c, later -8c, unstable); lock-in idea dead (3 opportunities in 5,100).
+
+## 2.6.3 (build 32)
+- fastfav big_jump: |live(now)-live(now-10)|>=$25, 30-270 s, left>=30, side = jump direction; fair_up() from feed_ticks 10-min 1 s vol (settlement-average variance); trade if .05<ask<.95 and fair-(ask+fee)>=3c; hold; one call/round logged in fast_calls. Live screen row "Big jump".
+- Evidence (sims/edge3.py, sharp_hist.py): market mid tracks live fair value from ~9-12 s earlier (17 live rounds, 2 s book polling); spread 1c 80%; $25+/10 s jumps on 5,097 past rounds +15c (earlier, 28) / +10c (later, 33) per $1, not proven; $10-15 jumps lose on later days.
