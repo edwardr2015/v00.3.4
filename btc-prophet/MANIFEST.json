@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "2a7e7814281f92f6c407955a82a86568492d77f6f0355c3845158e91456520dd",
-  "bytes": 31141
+  "sha256": "1948faf84bf4f7e418ca7f2f27644ee866f9ab44853bcd6229cc429339fee8e6",
+  "bytes": 31619
  },
  {
   "path": "Start Prophet.command",
@@ -81,8 +81,8 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "8d0c046fd0d148de602569f7a0999e90e1487bbc3201e502a3ba4e318d32bd32",
-  "bytes": 52525
+  "sha256": "c5be1401d47dfdfa99308c109c7038b0a29c40291e05cf4663dd65d4271c8901",
+  "bytes": 52830
  },
  {
   "path": "prophet/audit.py",
@@ -216,8 +216,8 @@
  },
  {
   "path": "prophet/livescreen.py",
-  "sha256": "61d7fbd49c2b0a94330428998019179c11bec09897a8d74b1d58178bb15a739b",
-  "bytes": 6234
+  "sha256": "f10e36b55ef130f9da54908e1a7166ca9f6b482496fbd8c8c49905b4823a0da8",
+  "bytes": 10490
  },
  {
   "path": "prophet/model_paper.py",
@@ -266,7 +266,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "051332c6823791cb0630e90c86b80ac0554d0a405eeafe5ad949623434953ef1",
+  "sha256": "bb8f74b7f0d6f84b7258d3336edeec9e062d9be4fda7984c9d8305045702e170",
   "bytes": 8895
  },
  {
@@ -346,13 +346,13 @@
  },
  {
   "path": "prophet/static/livescreen.html",
-  "sha256": "e5b6bfce95f87b06574c5863b13cac7ea013f0a31a216c9fbb99494d3048a39b",
-  "bytes": 5793
+  "sha256": "25b3173ad8f5e9d5eac6be1f6f673a1fb0edbedc9870cb067c342ab44414d8e1",
+  "bytes": 6520
  },
  {
   "path": "prophet/static/livescreen.js",
-  "sha256": "9a0c1a945403f9cc4b087f8680c603c72b8cb93ae15368914a5af2f0c641e86d",
-  "bytes": 6305
+  "sha256": "edf25f501492c98351e03562e468bcb0a5c1e8569a79871b78d0b088bdc83876",
+  "bytes": 6806
  },
  {
   "path": "prophet/static/login.html",
@@ -366,13 +366,13 @@
  },
  {
   "path": "prophet/static/remote.html",
-  "sha256": "93bbe87a73bf1f0e7a7cf2b53e17a92df73c6e3eadd5aafda566a9da34f25651",
-  "bytes": 4434
+  "sha256": "0848d33eaad759d5e7b51a048af878f317f13f8732543f0469b2d8bc6ff4a8e7",
+  "bytes": 4576
  },
  {
   "path": "prophet/static/remote.js",
-  "sha256": "5e6acc31a1bccfb74fd664a67437a55a63a4994f2a771942cf4f331757877f64",
-  "bytes": 8215
+  "sha256": "cb76ed19ea602c059588891fc037a8dad7e9f69a909dfdf32b9afaf93e3b4175",
+  "bytes": 8705
  },
  {
   "path": "prophet/static/sounds/jackpot.mp3",
@@ -431,8 +431,8 @@
  },
  {
   "path": "prophet/unified.py",
-  "sha256": "1a5002a61df1ca998ba4efac42b51dddd523a02c76ef10557b066b6f6cdbadcf",
-  "bytes": 27195
+  "sha256": "805782ec8d9982e4dedaf20b0789f97cd3f4d9143596c0bf9e4ef5dbe0f32fc4",
+  "bytes": 27722
  },
  {
   "path": "prophet/updates.py",
@@ -466,7 +466,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "bc97ebb613b916a30663bb1af7d217d2f69fd26d6d661c5999c49c6b1ef08aca",
+  "sha256": "502f06e1a925db58568ebb71a0c3e84cd6815e0691f6406efa95a3c0bdb8c52e",
   "bytes": 897
  },
  {
@@ -641,8 +641,8 @@
  },
  {
   "path": "tests/test_fastfav.py",
-  "sha256": "3d69ddd7732b5b2d55846d17954a5e330fd9b4d2ad2313ca77dbf332e58d13cb",
-  "bytes": 11194
+  "sha256": "293cf9368fdce414daa2221cbd6c6744a5e78a8405b353ca92eded567d7b288f",
+  "bytes": 12993
  },
  {
   "path": "tests/test_history.py",

@@ -122,3 +122,9 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 - fastfav: g30_wide (70-92c hold); NO_BUY_LAST 60 s and MAX_PRICE 92c for new buys; opening_gap calls only.
 - adaptive / adaptive_hold: copy a trade opened this second by g30_wide / big_jump / fast_hold whose score (last 200 settled pnl/cost, mean - 2*SE, needs 30; else ADAPT_PRIOR backtest) > 0, best score wins. adaptive has DANGER exit: last 60 s, projected 60-s average (locked feed_ticks+basis since end-60, rest = live) within $15 of line or past it -> sell at bid. accounts(): today, sold_then_lost, sold_a_winner.
 - Evidence (research/edge/): stress.py (G30 70-85 -0.1c/$1, big jump +5c, opening gap -9.5c); adapt2.py careful adaptive $50->$103-104 on 5,613 rounds, +3.3 to +4.6c/$1, both halves positive; last60.py: within $15 of line in last minute loses 27-34%.
+
+## 2.6.5 (build 34)
+- livescreen.volatility(): 10-min 1 s consensus vol -> typical 5-min move ($); ranked vs vol_history (one sample/min, last 24 h, backfilled from feed_ticks; LEARNING under 360 samples): <1/3 CALM, <2/3 NORMAL, <0.9 WILD, else EXTREME. Sampled each minute in unified loop. /api/volatility; live screen card; phone card.
+- Why ranked, not fixed $: Polymarket 1 s BRTI history is smoothed (1 s returns understate ~10x); live consensus 5-min move ~$35-40 vs index ~$4 (1 s) / $28 (60 s steps).
+- Unseen test (research/edge/unseen.py, 5,351 rounds Oct 22-31 + Nov 18-28): every path negative (G30 70-85 -3.0c, wide -0.8c, big jump -10c, opening gap -13.5c); adaptive mostly sat out ($50 -> $44 worst). ADAPT_PRIOR in 2.6.4 is therefore optimistic (owner not yet asked to change it).
+- trends.py: longshot bias stable (5-20c lose 18-36c/$1; 90-97c ~-0.5 to -2c); weekends ~2c worse; streaks/hour/vol no stable edge.

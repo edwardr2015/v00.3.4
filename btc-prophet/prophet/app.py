@@ -126,7 +126,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.4", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.5", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper
@@ -510,6 +510,14 @@ def create_app(db_path=None, collect=True, auth_required=True):
     @app.get("/remote")
     def remote_page():
         return FileResponse(STATIC / "remote.html")
+
+    @app.get("/api/volatility")
+    def volatility_flag():
+        from . import livescreen
+        with store.connect() as db:
+            if not livescreen._table(db, "feed_ticks"):
+                return dict(volatility=None)
+            return dict(volatility=livescreen.volatility(db, time.time()))
 
     @app.get("/api/remote/status")
     def remote_status():

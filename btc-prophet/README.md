@@ -126,6 +126,10 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.5
+- Market mood flag (live screen and phone page): CALM / NORMAL / WILD / EXTREME, with how far Bitcoin typically moves in 5 minutes. It ranks the last 10 minutes against the bot's own last 24 hours (calmest third, middle, wildest third, top 10%). It fills its history from saved prices; with under 6 hours saved it shows LEARNING. In 10,693 real rounds a $30 lead with one minute left lost 1.9% of the time when calm and 6.7% when wild.
+- /api/volatility for the flag.
+
 ## 2.6.4
 - Adaptive paper accounts: each round the bot copies a trade from whichever path is working lately (G30 wide, big jump, G30 70-85c). A path counts as working only if its recent profit per $1, minus a safety margin, is above zero; until it has 30 trades the backtest result stands in. Otherwise it sits out.
 - Danger exit ("Adaptive · danger exit"): in the last 60 seconds, if the projected official 60-second average is within $15 of the line (or past it), sell. In past rounds those trades lost 27-34% of the time even when they looked won. "Adaptive · hold" makes the same picks and holds, so you can see whether the exit saves money. Reports count "sold, then it flipped" and "sold a winner".

@@ -1,1 +1,1 @@
-{"build": 33, "file": "ai-btc-prophet-2.6.4.zip", "sha256": "6eb6351ddd9694c1254b64f1adf934405257eac2d720e2d83468725f58923fa4", "notes": "2.6.4: adaptive paper accounts with last-minute danger exit, G30 wide 70-92c, no buys in last 60 s, opening gap calls only"}
+{"build": 34, "file": "ai-btc-prophet-2.6.5.zip", "sha256": "1a54fd40fd3c94a20f4de51294faae90d2dd7aa1974c26e601b01010e21e57cb", "notes": "2.6.5: market mood flag (CALM/NORMAL/WILD/EXTREME) on the live screen and phone page"}

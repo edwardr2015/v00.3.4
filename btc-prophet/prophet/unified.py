@@ -277,6 +277,13 @@ def observe(db, slug, now, mode, model, raw_up, reason, details, book, terms, co
             db.execute("RELEASE fastfav")
             log.warning("Fast favourite skipped %s: %s", slug, exc)
         try:
+            from . import livescreen
+            if not db.execute("SELECT name FROM sqlite_master WHERE name='vol_history'").fetchone() or \
+                    not db.execute("SELECT 1 FROM vol_history WHERE minute=?", (int(now // 60),)).fetchone():
+                livescreen.volatility(db, now)          # one volatility sample per minute for the market-mood flag
+        except Exception as exc:  # noqa: BLE001 - the flag must never stop the bot
+            log.warning("Volatility sample skipped: %s", exc)
+        try:
             brain.record(db, slug, now, start, dict(market=midpoint, main=up, settlement=settle_up.get("standard"),
                                                     settlement_live=settle_up.get("live")))
         except Exception as exc:  # noqa: BLE001 - the brain must never stop the bot

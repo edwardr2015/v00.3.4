@@ -11,7 +11,15 @@ async function api(path,method='GET'){
   return data;
 }
 function say(t){$('message').textContent=t;}
+async function mood(){
+  try{const v=(await api('/api/volatility')).volatility;
+    const icon={CALM:'● ',NORMAL:'● ',WILD:'▲ ',EXTREME:'⚠ ',LEARNING:'… '},color={CALM:'#8fd0ff',NORMAL:'',WILD:'#ffc04d',EXTREME:'#ff8b9b'};
+    $('v-level').textContent=v?(icon[v.level]||'')+v.level:'—';$('v-level').style.color=v?color[v.level]:'';
+    $('v-note').textContent=v?`BTC moves about $${v.move.toFixed(0)} per 5 min · ${v.note}`:'Waiting for live prices';
+  }catch(e){}
+}
 async function state(){
+  mood();
   try{
     const s=await api('/api/state');
     const mode=s.mode||s.paper_mode||'—';

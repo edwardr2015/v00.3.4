@@ -26,10 +26,13 @@ body.ls{background:radial-gradient(ellipse at 50% -20%,#16233a 0,transparent 55%
 .ls-meter b{position:absolute;left:-10px;right:-10px;height:2px;background:#e8b45a;transition:top .6s ease}
 .ls-meterlbl{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
 body.stream .ls-hide{display:none}
+.ls-vol{display:flex;align-items:center;gap:12px}.ls-vol b{font-size:22px;font-weight:900;letter-spacing:2px;border-radius:10px;padding:8px 14px;background:#1b2433;color:#c9d3e2;white-space:nowrap}
+.ls-vol b.CALM{background:#12324a;color:#8fd0ff}.ls-vol b.NORMAL{background:#1b2433;color:#c9d3e2}.ls-vol b.WILD{background:#4a3410;color:#ffc04d}.ls-vol b.EXTREME{background:#5a1622;color:#ff8b9b}.ls-vol b.LEARNING{font-size:16px}
+.ls-vol small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
 .ls-win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;font-size:72px;font-weight:900;color:var(--gold);text-shadow:0 0 30px #e8b45a88}
 @media(max-width:1000px){.ls-top{grid-template-columns:repeat(2,1fr)}.ls-main,.ls-bottom{grid-template-columns:1fr}}
 </style>
-<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.4"></script></head>
+<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.5"></script></head>
 <body class="ls">
 <div class="ls-top">
   <div class="ls-brand">₿ BTC <b>PROPHET</b> LIVE</div>
@@ -41,7 +44,8 @@ body.stream .ls-hide{display:none}
 </div>
 <div class="ls-main">
   <div class="ls-card"><h3>Live Bitcoin vs price to beat · this round</h3><canvas id="ls-chart"></canvas></div>
-  <div class="ls-card"><h3>Accounts</h3><div id="ls-accounts"></div>
+  <div class="ls-card"><h3>Market mood · volatility</h3><div class="ls-vol"><b id="v-level">—</b><div><strong id="v-move">—</strong><small id="v-note">Waiting for 2 minutes of live prices</small></div></div>
+    <h3 style="margin-top:14px">Accounts</h3><div id="ls-accounts"></div>
     <h3 style="margin-top:14px" class="ls-hide">Sound</h3><button class="button ls-hide" id="ls-sound">🔊 Enable win sound</button> <button class="button ls-hide" id="ls-test">Test</button></div>
 </div>
 <div class="ls-bottom">

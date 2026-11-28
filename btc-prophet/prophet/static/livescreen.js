@@ -47,6 +47,10 @@ async function tick(){
     ['Main $1,000 paper',s.main?`${money(s.main.balance)} · net ${money(s.main.net)}`:'—']];
   $('ls-accounts').replaceChildren(...rows.map(([a,b])=>{const r=document.createElement('div');r.className='ls-row';const x=document.createElement('span');x.textContent=a;const y=document.createElement('b');y.textContent=b;r.append(x,y);return r;}));
   if(lastWins!=null&&wins>lastWins)celebrate();lastWins=wins;
+  const v=s.volatility,icon={CALM:'● ',NORMAL:'● ',WILD:'▲ ',EXTREME:'⚠ ',LEARNING:'… '};
+  $('v-level').textContent=v?(icon[v.level]||'')+v.level:'—';$('v-level').className=v?v.level:'';
+  $('v-move').textContent=v?`BTC moves about $${v.move.toFixed(0)} per 5 min`+(v.rank!=null?` · wilder than ${Math.round(v.rank*100)}% of today`:''):'—';
+  $('v-note').textContent=v?v.note+(v.lead_moves!=null?` · lead now ${v.lead_moves} typical moves`:''):'Waiting for 2 minutes of live prices';
   meter(s);
   draw(s);
 }

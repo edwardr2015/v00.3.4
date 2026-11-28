@@ -213,3 +213,35 @@ def test_no_new_buys_in_last_minute(tmp_path):
         ticks(db, 1000, {1245: 60000.0, 1255: 60035.0})           # big jump with 45 s left
         obs(db, 1255, book(.60, .62))
         assert not trades(db, "big_jump") and not trades(db, "adaptive")
+
+
+def test_volatility_flag_ranks_against_last_24_hours(tmp_path):
+    from fastapi.testclient import TestClient
+    from prophet import livescreen
+    store = setup(tmp_path)
+    with store.connect() as db:
+        assert livescreen.volatility(db, 50) is None                     # not enough prices yet
+        calm(db, 400, 1000)
+        v = livescreen.volatility(db, 999)
+        assert v["level"] == "LEARNING" and v["move"] > 0                # needs 6 h of history first
+        db.executemany("INSERT OR REPLACE INTO vol_history VALUES (?,?)",
+                       [(16 - 400 + i, 1.0 + i / 100) for i in range(400)])   # a day of moves from $1 to $5
+        db.execute("DELETE FROM vol_history WHERE minute=16")
+        for t in range(1000, 1600):                                      # perfectly quiet now
+            db.execute("INSERT OR REPLACE INTO feed_ticks VALUES (?,?,?,?)", (t, 60000.0, 4, "{}"))
+        assert livescreen.volatility(db, 1599, record=False)["level"] == "CALM"
+        assert livescreen.volatility(db, 999, record=False)["level"] == "EXTREME"   # $1 wiggles: far above $1-5
+    app = create_app(store.path, collect=False, auth_required=False)
+    with TestClient(app) as c:
+        assert "volatility" in c.get("/api/volatility").json()
+        assert "volatility" in c.get("/api/live-screen").json()
+
+
+def test_volatility_history_backfills_from_saved_prices(tmp_path):
+    from prophet import livescreen
+    store = setup(tmp_path)
+    with store.connect() as db:
+        calm(db, 100000 - 8 * 3600, 100000)                             # 8 hours of saved live prices
+        v = livescreen.volatility(db, 100000)
+        assert v["level"] != "LEARNING" and v["rank"] is not None
+        assert db.execute("SELECT count(*) FROM vol_history").fetchone()[0] >= 360
