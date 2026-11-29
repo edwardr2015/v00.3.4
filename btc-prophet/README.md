@@ -126,6 +126,11 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.17
+- Real money trades $1 (was $3). The sim book and tests use $1 too.
+- More paper tests on exactly what real money would do: hold · sell below 30c · take profit 1.2x · take profit 1.3x · skip wild markets. Once skipping wild markets has made more than holding over 30+ live trades, real money skips wild markets automatically.
+- docs/NEXT-AI-HANDOFF.md: everything another AI needs to take over.
+
 ## 2.6.16
 - AUTO and the PROVEN labels count only trades made with live (uncached) prices, from 2.6.16's first start. Older paper results used prices up to 20 s old and looked better than reality.
 - Stop-loss test (paper, Research section): two copies of exactly what real money would do, bought at the live price: one holds, one sells below 30c (calm/normal markets only). Shows which made more, losses avoided and winners sold too early.

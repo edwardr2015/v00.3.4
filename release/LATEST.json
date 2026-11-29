@@ -1,1 +1,1 @@
-{"build": 45, "file": "ai-btc-prophet-2.6.16.zip", "sha256": "3f714ce8ea9919e9c933555dbb651c207ec0ba8af4abc78990632eef87d5b360", "notes": "2.6.16: AUTO counts only live-price trades, stop-loss test (hold vs sell below 30c), real fill rate"}
+{"build": 46, "file": "ai-btc-prophet-2.6.17.zip", "sha256": "590914d2c8cd66ad4e0b00c808f7596a90a2dbad5fed4f0e16e528e9d2d63179", "notes": "2.6.17: $1 real trades, hold/stop/take-profit/skip-wild paper tests, auto skip of wild markets once proven, handoff doc"}

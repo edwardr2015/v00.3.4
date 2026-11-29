@@ -24,8 +24,8 @@ import httpx
 from . import updates
 from .operations import journal
 
-BUILD = 45
-RELEASE_NAME = "ai-btc-prophet-2.6.16"
+BUILD = 46
+RELEASE_NAME = "ai-btc-prophet-2.6.17"
 DEFAULT_FEED = ("https://raw.githubusercontent.com/edwardr2015/v00.3.4/"
                 "claude/btc-prophet-completion-9ym8j7/release/LATEST.json")
 CHECK_EVERY = int(os.getenv("PROPHET_UPDATE_EVERY", "120"))

@@ -31,7 +31,7 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
-BANKROLL, STAKE, MAX_PRICE = 50.0, 3.0, .90
+BANKROLL, STAKE, MAX_PRICE = 50.0, 1.0, .90   # 2.6.17: $1 per real trade
 MAX_TRADES_PER_DAY, DAILY_LOSS_LIMIT = 40, 10.0
 LOSS_STREAK, COOL_OFF = 5, 1800   # 2.6.12b: after 5 real losses in a row, sit out 30 min (3-loss/1-hour pause cost $16 of $69 on the followed path)
 MIN_SECONDS_LEFT, MAX_BOOK_AGE = 30, 3.0
@@ -469,7 +469,7 @@ def now_card(store, db, now=None):
                 account=(store.get("live_start", None) or {}).get("seen"),
                 cooling_minutes=round(cool / 60) if cool else 0, breakdown=balance_breakdown(store, db),
                 fills=fill_stats(db),
-                brakes=f"$3 a trade · stops at -${DAILY_LOSS_LIMIT:.0f} a day · {COOL_OFF // 60}-min pause after {LOSS_STREAK} losses in a row")
+                brakes=f"${STAKE:.0f} a trade · stops at -${DAILY_LOSS_LIMIT:.0f} a day · {COOL_OFF // 60}-min pause after {LOSS_STREAK} losses in a row")
 
 
 def fetch_quote(slug, timeout=2.0):
@@ -594,12 +594,18 @@ class LiveTrader:
                 reasons.append(fresh_why)
             if l["open"] and current == "LIVE":
                 reasons.append("POSITION_OPEN")
-            if l["cash"] < STAKE + .2:
+            if l["cash"] < STAKE + .1:
                 reasons.append("BANKROLL_USED_UP")
             if l["today_trades"] >= MAX_TRADES_PER_DAY:
                 reasons.append("DAILY_TRADE_LIMIT")
             if l["today_pnl"] <= -DAILY_LOSS_LIMIT:
                 reasons.append("DAILY_LOSS_LIMIT")
+            try:
+                from . import stopbook
+                if stopbook.skip_wild(db) and stopbook._regime(db, now) in ("WILD", "EXTREME"):
+                    reasons.append("WILD_MARKET_SKIPPED")       # 2.6.17: proven on paper to beat holding
+            except Exception:  # noqa: BLE001 - never blocks on a research error
+                pass
             cooling = cooling_off(db, now)
             if cooling:
                 reasons.append("COOLING_OFF_AFTER_LOSING_STREAK")

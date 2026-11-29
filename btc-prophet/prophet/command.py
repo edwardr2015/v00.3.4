@@ -10,14 +10,14 @@ REVERT = [
     "Since 2.6.16 only trades made with live (uncached) prices count; older results used prices up to 20 s old.",
     "Every new round it re-checks. If the path stops qualifying it is dropped at once and the next proven path takes over; if none qualifies the bot sits out.",
     "An open real position is closed early only when the paper path it copied sells (reversal or danger exit); otherwise it is held to the result.",
-    "Brakes stop all real trading: $3 per trade, one position at a time, 40 trades a day, -$10 a day, cash under $3, any order error (never retried).",
+    "Brakes stop all real trading: $1 per trade, one position at a time, 40 trades a day, -$10 a day, cash under $1, any order error (never retried).",
     "You can pin real money to Selective or Adaptive, switch real trading OFF, or press Emergency stop at any time.",
 ]
 RULES_SET = [
     "Real money starts at zero when switched LIVE and uses the actual Polymarket balance read at that moment, capped at $50.",
     "A pinned path (Selective or Adaptive) is paused automatically if its last 50 paper trades lost money; AUTO then decides.",
     "It trades only with that balance plus its own winnings. Money added later is never used; it can never re-up itself.",
-    "$3 per trade, never above 90c, never in the last 30 s, never with a book older than 3 s.",
+    "$1 per trade, never above 90c, never in the last 30 s, never with a book older than 3 s.",
     "Paper accounts never place real orders. Only the live trader does, and only in LIVE mode.",
 ]
 

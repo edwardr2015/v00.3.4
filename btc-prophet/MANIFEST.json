@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "1362cdff619bfbf31d3f88f2dd948ddcf68e0da27169b147867d20249058efa3",
-  "bytes": 38951
+  "sha256": "fa608fe4872144c2c3b8f6eb063999c526ee938a237726a8e537687141cc5658",
+  "bytes": 39361
  },
  {
   "path": "Start Prophet.command",
@@ -23,6 +23,11 @@
   "path": "docs/0.3.23-research-completion.md",
   "sha256": "588fe5ebb1a1de8285f3db14ecd0ae77f76a51bdfed9d31c4bad1a30aaca4c95",
   "bytes": 3095
+ },
+ {
+  "path": "docs/NEXT-AI-HANDOFF.md",
+  "sha256": "ddd6b2398fb39214c40ff302b7ee5f087ab93c97bf616c120e818a5eedf238ff",
+  "bytes": 7951
  },
  {
   "path": "docs/REMAINING-RESEARCH.md",
@@ -81,7 +86,7 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "dd69215c2a84c2622d513bc8974337f1ac4613deb4b234cf3fbcc6ec66454442",
+  "sha256": "1b422dabba0bfdef05feb96ad4b5a6990f0b8b1c92c1a2d1cb6e5f0ddbbd4cd1",
   "bytes": 56557
  },
  {
@@ -116,7 +121,7 @@
  },
  {
   "path": "prophet/command.py",
-  "sha256": "fe5f0fdee471118d97b1f728719fd340467c3d95267cd3d972566010d1b7eb4e",
+  "sha256": "440cf221bdbc4e6ed53eab2fcfc1da56332810c4399d2de912ffffbd0c4f40ee",
   "bytes": 7199
  },
  {
@@ -216,8 +221,8 @@
  },
  {
   "path": "prophet/live.py",
-  "sha256": "760f46d52865173ff47412c8903e026388602bc9ad5e58c94f06024cfe9bf079",
-  "bytes": 42119
+  "sha256": "4fc8359d73291e83cbeebc7f1d3ab097159770a7b85c42d8b4b9a7f791d9fa83",
+  "bytes": 42519
  },
  {
   "path": "prophet/livescreen.py",
@@ -281,7 +286,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "79a843071e8a3e9cc113d8800a63b40a9ac92be81f924d1cbae48c7c2bdfb92e",
+  "sha256": "a4c0214db1fb425340d8e25a34604946e97c2ee4cc7f17bf3c82e747c4c50044",
   "bytes": 8896
  },
  {
@@ -331,8 +336,8 @@
  },
  {
   "path": "prophet/simbook.py",
-  "sha256": "0671af47713dd2b637cd36b8adf103e3847a26c6993a8f8eb5ce6fb83e426b2e",
-  "bytes": 3424
+  "sha256": "d08f63b9bf6d773280124222a5616a152bed6804585c75fe46757d4b3a496d20",
+  "bytes": 3455
  },
  {
   "path": "prophet/smart.py",
@@ -371,13 +376,13 @@
  },
  {
   "path": "prophet/static/home.html",
-  "sha256": "10a098cc1bfedec82d480f4340660754de186562fcdc2f6a68c1b6bac695eec6",
-  "bytes": 21269
+  "sha256": "b539e63172ecc563807b2a06ddd680cb813833533d1afb8668699739118b6515",
+  "bytes": 21283
  },
  {
   "path": "prophet/static/home.js",
-  "sha256": "606f68d1bf19bc75a2ebfe20ccbb73b50adbfeb1c9fd2c7b9f4bf9c89de66d34",
-  "bytes": 7482
+  "sha256": "fdd7503c2254b8c7f781cfc605358beff9762f77c862001f141b3b45f583f0c9",
+  "bytes": 7807
  },
  {
   "path": "prophet/static/index.html",
@@ -451,8 +456,8 @@
  },
  {
   "path": "prophet/stopbook.py",
-  "sha256": "66d7224ee0111158d3fe3ba652f450869551f12e4290406cedc734eada34f29a",
-  "bytes": 5646
+  "sha256": "d648a1d453220774a2ea30b9937cd45803cc8a8d01dbed7102c177742f801aed",
+  "bytes": 7462
  },
  {
   "path": "prophet/store.py",
@@ -516,7 +521,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "1ab507425b0932562b79480de4f5115d18edead852ed13fde5bb18a08b586dd9",
+  "sha256": "a8765af1930cb0d397a081bae15f6bd98e24437cad3f99882b0eb4296685afe8",
   "bytes": 898
  },
  {
@@ -541,8 +546,8 @@
  },
  {
   "path": "scripts/build_home.py",
-  "sha256": "bec96f85021f8852d911b85be432e607467af2398edebfde349640314d1f1162",
-  "bytes": 8160
+  "sha256": "34ad7fb5ae32732456a769ae3359d10a53b9e5a1b28545b2372e1e43a4c519c1",
+  "bytes": 8174
  },
  {
   "path": "scripts/compact.py",
@@ -726,8 +731,8 @@
  },
  {
   "path": "tests/test_live.py",
-  "sha256": "74a82bb483472897dd529b0cfd6dda8a8777a9be43b32d8b7849d2d33f6474fe",
-  "bytes": 28089
+  "sha256": "383064a68ba5ace033f90d6b9bb599ae55273bb52b663a66945ec00e40ee650e",
+  "bytes": 30514
  },
  {
   "path": "tests/test_model_paper.py",

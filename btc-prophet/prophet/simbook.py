@@ -1,15 +1,15 @@
 """2.6.7 Sim book: what real money WOULD be doing, run in the background on paper.
 
 It makes exactly the real trader's choice (AUTO best proven path, or the pinned path) and applies the same
-brakes ($3 per trade, one position at a time, 40 trades a day, -$10 a day, stop under $3), but never sends
+brakes ($1 per trade, one position at a time, 40 trades a day, -$10 a day, stop under $3), but never sends
 an order. It runs whether real trading is OFF, PREVIEW, LIVE without funds, or LIVE. It never forces a
 trade: when no path qualifies it sits out exactly as real money would. Each trade's result is the copied
-paper trade's own result per $1, times $3 (so early sales and holds are both counted as they happened).
+paper trade's own result per $1, times $1 (so early sales and holds are both counted as they happened).
 """
 import datetime as dt
 import time
 
-START, STAKE, MAX_PER_DAY, DAY_LOSS, MIN_LEFT = 50.0, 3.0, 40, 10.0, 30
+START, STAKE, MAX_PER_DAY, DAY_LOSS, MIN_LEFT = 50.0, 1.0, 40, 10.0, 30   # 2.6.17: $1 like real money
 
 
 def initialize(db):
@@ -60,7 +60,7 @@ def step(db, store, now=None):
     if key is None:
         return None                                   # nothing qualifies: sit out, like real money
     l = ledger(db, now)
-    if l["open"] or l["cash"] < STAKE + .2 or l["today_trades"] >= MAX_PER_DAY or l["today_pnl"] <= -DAY_LOSS:
+    if l["open"] or l["cash"] < STAKE + .1 or l["today_trades"] >= MAX_PER_DAY or l["today_pnl"] <= -DAY_LOSS:
         return None
     done = {r[0] for r in db.execute("SELECT slug FROM sim_book")}
     for r in sorted(live._path_rows(db, key), key=lambda r: -(r[3] or 0)):

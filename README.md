@@ -11,4 +11,6 @@ money only when the owner switches it LIVE.
 | `stream-reader/` | Separate tool that reads trading-stream videos into spreadsheets. |
 | `HANDOFF.md` | Build-by-build engineering notes. |
 
+**Taking over? Read NEXT-AI-HANDOFF.md first.**
+
 Older installers, dev12-era documents and tools were removed from this branch in 2.6.7; they remain in git history.

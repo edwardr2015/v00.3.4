@@ -41,8 +41,8 @@ html = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 details.hm-paper>summary{{cursor:pointer;font-size:13px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;padding:6px 0}}
 @media(max-width:640px){{.hm-card strong{{font-size:22px}}.hm .ls-bottom,.hm .ls-main{{grid-template-columns:minmax(0,1fr)}}.hm .ls-card{{min-width:0}}.hm .ls-decision{{font-size:34px}}}}
 </style>
-<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.16"></script>
-<script defer src="/static/command.js?v=2.6.16"></script><script defer src="/static/home.js?v=2.6.16"></script></head>
+<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.17"></script>
+<script defer src="/static/command.js?v=2.6.17"></script><script defer src="/static/home.js?v=2.6.17"></script></head>
 <body class="cc">
 <div class="cc-top"><div class="cc-brand">₿ BTC <b>PROPHET</b><small id="cc-version">—</small></div>
   <nav class="hm-nav"><a href="#real">Trading</a><a href="#research">Research</a></nav></div>
@@ -77,7 +77,7 @@ details.hm-paper>summary{{cursor:pointer;font-size:13px;letter-spacing:3px;color
   <h3 class="hm-sub" id="paths">Paths · who is in charge</h3>
   {rest.replace('<div class="cc-grid">', '<div class="cc-grid" id="caution">', 1)}
 
-  <div class="cc-card" id="stoptest"><h2>Stop-loss test (paper, same entries as real money)</h2>
+  <div class="cc-card" id="stoptest"><h2>Exit and skip tests (paper, same entries as real money, $1 each)</h2>
     <p class="sub" id="st-verdict">—</p>
     <div class="hm-grid">
       <div class="hm-card"><span>Hold to the end</span><strong id="st-hold">—</strong><small id="st-hold-n">—</small></div>

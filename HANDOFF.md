@@ -167,3 +167,6 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 
 ## 2.6.16 (build 45)
 - paths.fresh_since (state fresh_since, set at first start): record() ignores trades before it. stopbook.py: stop_hold / stop_30 copy sim_book entries at the live ask; stop sells at bid < 30c only when volatility level CALM/NORMAL; summary() verdict after 30 trades. live.fill_stats on now_card. Exit study (sims/exits.py, exits_tp.py): on 6,372 favourite entries every stop and every take-profit (90c/95c, 1.1x-2.0x entry) lowered profit per $1 vs hold; stops cut full losses 29% -> 6-13%.
+
+## 2.6.17 (build 46)
+- live.STAKE 1.0; simbook STAKE 1.0; stopbook accounts stop_hold/stop_30/tp_120/tp_130/skip_wild ($1, live ask); stopbook.skip_wild() gates real entries in WILD/EXTREME once skip_wild net > hold net over >=30 hold trades (reason WILD_MARKET_SKIPPED). NEXT-AI-HANDOFF.md (repo root and btc-prophet/docs). Tests 317 pass; browser 39/39.

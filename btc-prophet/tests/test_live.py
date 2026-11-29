@@ -300,7 +300,7 @@ def test_sim_book_runs_in_background_never_forces_and_copies_results(tmp_path):
     run(trader, now + 2)
     with store.connect() as db:
         l = simbook.ledger(db)
-    assert l["trades"] == 1 and abs(l["pnl"] - 1.5) < 1e-6 and l["cash"] == 51.5 - 3 * l["open"]
+    assert l["trades"] == 1 and abs(l["pnl"] - .5) < 1e-6 and l["cash"] == 50.5 - 1 * l["open"]   # 2.6.17: $1 trades
 
 
 def test_cap_50_and_fade_guard_pauses_a_losing_pinned_path(tmp_path):
@@ -501,7 +501,7 @@ def test_stop_test_copies_entries_and_stop_sells_below_30c_only_when_not_wild(tm
         assert simbook.ledger(db)["open"] == 1
         stopbook.step(db, now)
         t = {r["rule"]: r for r in db.execute("SELECT * FROM stop_trades")}
-        assert set(t) == {"stop_hold", "stop_30"} and t["stop_30"]["price"] == .62
+        assert set(t) == {"stop_hold", "stop_30", "tp_120", "tp_130", "skip_wild"} and t["stop_30"]["price"] == .62
     monkeypatch.setattr(stopbook, "_regime", lambda db, now: "CALM")
     store.put("book", dict(slug="m1", bids=[dict(price=.25, quantity=50)], asks=[dict(price=.27, quantity=50)], timestamp=now + 5))
     with store.connect() as db:
@@ -543,3 +543,52 @@ def test_paths_count_only_trades_made_with_live_prices(tmp_path):
     with store.connect() as db:
         r = paths.record(db, "selective")
     assert r["trades"] == 0 and r["status"].startswith("LEARNING")
+
+
+
+# ---------------- 2.6.17 ----------------
+
+def test_take_profit_copies_sell_at_their_multiple(tmp_path, monkeypatch):
+    from prophet import stopbook
+    store, trader = setup(tmp_path, mode="OFF", follows="selective")
+    now = time.time()
+    market(store, now, side="UP", bid=.58, ask=.60)
+    run(trader, now)
+    monkeypatch.setattr(stopbook, "_regime", lambda db, now: "NORMAL")
+    with store.connect() as db:
+        stopbook.step(db, now)
+    store.put("book", dict(slug="m1", bids=[dict(price=.73, quantity=50)], asks=[dict(price=.75, quantity=50)], timestamp=now + 5))
+    with store.connect() as db:
+        stopbook.step(db, now + 5)                                   # 73c >= 1.2 x 60c = 72c, < 78c
+        t = {r["rule"]: r["status"] for r in db.execute("SELECT rule, status FROM stop_trades")}
+    assert t["tp_120"] == "SOLD" and t["tp_130"] == "OPEN" and t["stop_hold"] == "OPEN"
+
+
+def test_real_money_skips_wild_markets_only_after_skip_wild_beats_holding(tmp_path, monkeypatch):
+    from prophet import stopbook
+    store, trader = setup(tmp_path, follows="selective")
+    now = time.time()
+    monkeypatch.setattr(stopbook, "_regime", lambda db, now: "WILD")
+    with store.connect() as db:
+        stopbook.initialize(db)
+        for i in range(30):                                          # holding lost on wild rounds; skipping avoided them
+            db.execute("INSERT INTO stop_trades(rule,slug,side,time,price,quantity,cost,status,pnl) VALUES ('stop_hold',?,?,?,.6,1.6,1,'SETTLED',?)",
+                       (f"h{i}", "UP", i, -1.0 if i % 3 == 0 else .5))
+            if i % 3:
+                db.execute("INSERT INTO stop_trades(rule,slug,side,time,price,quantity,cost,status,pnl) VALUES ('skip_wild',?,?,?,.6,1.6,1,'SETTLED',.5)",
+                           (f"h{i}", "UP", i))
+        assert stopbook.skip_wild(db)
+    market(store, now)
+    run(trader, now)
+    assert not trader.client.orders.sent
+    with store.connect() as db:
+        assert "WILD_MARKET_SKIPPED" in db.execute("SELECT state FROM live_orders WHERE slug='m1'").fetchone()[0]
+
+
+def test_real_trades_are_one_dollar(tmp_path):
+    store, trader = setup(tmp_path)
+    now = time.time()
+    market(store, now, side="UP", bid=.55, ask=.57)
+    run(trader, now)
+    sent = trader.client.orders.sent[0]
+    assert sent["quantity"] * float(sent["price"]["value"]) <= 1.0

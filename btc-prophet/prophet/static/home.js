@@ -77,7 +77,7 @@ $('c-off').onclick=()=>setLive('off');
 $('c-preview').onclick=()=>setLive('preview');
 $('c-live').onclick=()=>{
   if(!onMac){$('c-live-msg').textContent='Going LIVE only works on the Mac running the bot. Open http://127.0.0.1:8000 there.';return;}
-  if(!confirm('Turn on REAL-MONEY trading?\n\n$3 per trade, at most $50 of your account, stops at -$10 a day. It follows: '+($('r-follow').textContent||'AUTO')+'\n\nPress OK only if you mean it.'))return;
+  if(!confirm('Turn on REAL-MONEY trading?\n\n$1 per trade, at most $50 of your account, stops at -$10 a day. It follows: '+($('r-follow').textContent||'AUTO')+'\n\nPress OK only if you mean it.'))return;
   setLive('live',{'X-Prophet-Confirm':'real-money'});
 };
 status();setInterval(status,10000);
@@ -85,12 +85,14 @@ real();setInterval(real,5000);
 async function stopTest(){
   try{
     const c=await api('/api/command');const t=c.stop_test;if(!t)return;
-    $('st-verdict').textContent=t.verdict;
+    $('st-verdict').textContent=t.verdict+(t.skip_wild_active?' · Real money now skips wild markets.':' · Real money enters every market its path signals.');
+    const rows=Object.values(t.all||{}).map(o=>`${o.name}: ${money(o.net)} (${o.trades} trades, ${o.vs_hold>=0?'+':''}${o.vs_hold.toFixed(2)} vs hold)`);
+    $('st-since').textContent=rows.join(' · ');
     $('st-hold').textContent=money(t.hold.net);tone($('st-hold'),t.hold.net);
     $('st-hold-n').textContent=`${t.hold.trades} trades · ${t.hold.wins} won · ${t.hold.full_losses} full losses`;
     $('st-stop').textContent=money(t.stop.net);tone($('st-stop'),t.stop.net);
     $('st-stop-n').textContent=`${t.stop.trades} trades · stop fired ${t.stop.stops}× (saved ${t.stop.saved}, sold ${t.stop.cut_winners} winners) · ${t.stop.full_losses} full losses`;
-    $('st-since').textContent=c.fresh_since?`Paths and AUTO count only trades since ${new Date(c.fresh_since*1000).toLocaleString()} (live prices).`:'';
+    if(c.fresh_since)$('st-since').textContent+=` · Paths and AUTO count only trades since ${new Date(c.fresh_since*1000).toLocaleString()} (live prices).`;
   }catch(e){}
 }
 stopTest();setInterval(stopTest,30000);
