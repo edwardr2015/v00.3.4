@@ -1,1 +1,6 @@
-{"build": 46, "file": "ai-btc-prophet-2.6.17.zip", "sha256": "590914d2c8cd66ad4e0b00c808f7596a90a2dbad5fed4f0e16e528e9d2d63179", "notes": "2.6.17: $1 real trades, hold/stop/take-profit/skip-wild paper tests, auto skip of wild markets once proven, handoff doc"}
+{
+  "build": 47,
+  "file": "ai-btc-prophet-2.6.18.zip",
+  "sha256": "66660b710abc2699e869463ece09fd07c0fa055c50cb92f10fc8b1b5650b5d7c",
+  "notes": "2.6.18: owner-approved $20 daily loss budget, $1 fee-inclusive planned entries, exposure reservation and dashboard headroom. Preserves existing data and exit behavior."
+}
