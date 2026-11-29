@@ -1,4 +1,5 @@
 'use strict';
+(function(){ // 2.6.13: own scope, so this page and the one-page app can load several scripts
 const $=id=>document.getElementById(id);
 const money=n=>n==null?'—':(n<0?'-$':'$')+Math.abs(n).toFixed(2);
 const usd=n=>n==null?'—':'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -72,3 +73,4 @@ $('ls-sound').onclick=()=>WinSound.unlock();$('ls-test').onclick=async()=>{await
 $('ls-win').onclick=()=>{$('ls-win').hidden=true;WinSound.stop();};
 if(new URLSearchParams(location.search).get('stream')==='1')document.body.classList.add('stream');
 tick();setInterval(tick,1000);window.addEventListener('resize',()=>tick());
+})();

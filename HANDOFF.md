@@ -158,3 +158,6 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 - 2.6.12's tabs were blank: CSP frame-ancestors 'none'. Replaced by static/home.html (built by sims/build_home.py from livescreen + command markup) + home.js; / serves it; /command,/live,/remote,/research-dashboard -> /#paths,#round,#controls,#paper; /classic/* keep the old pages; /live?stream=1 unchanged.
 - LOSS_STREAK 5, COOL_OFF 1800 (replay: 3/1 h pause cost $16 of $69 on settlement_live).
 - Owner's Mac on 2.6.12 showed every real order SKIPPED: NO_FRESH_PRICE (SDK bbo failed there; error now recorded).
+
+## 2.6.14 (build 43)
+- 2.6.13 plus: command.js and livescreen.js wrapped in their own scope (both declared const $; on the one page the second failed, leaving Paths/Master sheet/Flags empty). Verified in Chromium on a copy of real data: 13 paths, 13 rules, 4 flags, round, real money, 9 paper accounts, no page errors.

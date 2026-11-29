@@ -126,7 +126,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.13", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.14", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper

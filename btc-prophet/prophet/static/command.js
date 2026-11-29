@@ -1,4 +1,5 @@
 'use strict';
+(function(){ // 2.6.13: own scope, so this page and the one-page app can load several scripts
 const $=id=>document.getElementById(id);
 const money=n=>n==null?'—':(n<0?'-$':'$')+Math.abs(n).toFixed(2);
 const pct=n=>n==null?'—':Math.round(n*100)+'%';
@@ -57,3 +58,4 @@ load();setInterval(load,10000);
 
 $('cc-clear').onclick=async()=>{try{const r=await api('/api/clear-lock','POST');$('cc-lock-msg').textContent=`Done: ${r.approved} old requests approved, paper trading resumed.`;load();}
   catch(e){$('cc-lock-msg').textContent=e.message;}};
+})();
