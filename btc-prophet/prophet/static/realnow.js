@@ -27,7 +27,7 @@
       const r=await fetch('/api/live/now',{credentials:'same-origin'});if(!r.ok)return;const s=await r.json();
       const st=$('rn-status');st.textContent=s.mode==='LIVE'?s.status:s.mode==='PREVIEW'?'PREVIEW (no money)':'OFF';
       st.className='rn-status '+(tone[s.status]||'off');
-      $('rn-detail').textContent=s.detail+(s.cooling_minutes?` · paused ${s.cooling_minutes} min after 3 losses`:'');
+      $('rn-detail').textContent=s.detail+(s.cooling_minutes?` · paused ${s.cooling_minutes} min after a losing streak`:'');
       $('rn-money').textContent=`Today ${money(s.today_pnl)} (${s.today_trades} trades) · Since go-live ${money(s.pnl)}, ${s.wins}W ${s.losses}L`+
         (s.account!=null?` · Polymarket ${money(s.account)}`:'');
       const b=s.breakdown;

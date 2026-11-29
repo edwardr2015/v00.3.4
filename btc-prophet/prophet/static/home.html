@@ -1,0 +1,208 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b12"><title>BTC Prophet</title><link rel="stylesheet" href="/static/style.css">
+<style>
+:root{--bg:#070b12;--card:#0e1522;--line:#1f2b3d;--gold:#e8b45a;--up:#2fd08a;--down:#ff5d73;--muted:#8796ab;--text:#eef3fa;--amber:#ffc04d;--blue:#8fd0ff}
+body.cc{background:radial-gradient(ellipse at 50% -20%,#16233a 0,transparent 55%),var(--bg);color:var(--text);margin:0;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.cc-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line);background:#0a111ccc}
+.cc-brand{font-weight:800;letter-spacing:3px;font-size:18px}.cc-brand b{color:var(--gold)}.cc-brand small{display:block;font-size:11px;letter-spacing:1px;color:var(--muted);font-weight:500}
+.cc-links a{margin-left:6px}
+.cc-wrap{padding:16px 22px;display:grid;gap:16px;max-width:1500px;margin:0 auto}
+.cc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cc-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.cc-stat span{display:block;font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.cc-stat strong{font-size:22px;font-variant-numeric:tabular-nums}.cc-stat small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.cc-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.cc-card h2{margin:0 0 4px;font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.cc-card p.sub{margin:0 0 10px;color:var(--muted);font-size:13px}
+.cc-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.cc-table th{text-align:left;font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.cc-table td{padding:7px 8px;border-bottom:1px solid #18222f;vertical-align:top}.cc-table tr:last-child td{border:0}
+.cc-table td.num{text-align:right;white-space:nowrap}.cc-scroll{overflow-x:auto}
+.cc-table tr.active td{background:#14301f}.cc-table td small{display:block;color:var(--muted);font-size:12px}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:1px;border-radius:6px;padding:3px 7px;background:#1b2433;color:#c9d3e2;white-space:nowrap}
+.tag.PROVEN,.tag.ok,.tag.USE,.tag.PASS{background:#14532f;color:#7ff0b8}.tag.LOSING,.tag.FAIL,.tag.no{background:#5a1622;color:#ff8b9b}
+.tag.WARN,.tag.CAUTION{background:#4a3410;color:var(--amber)}.tag.INFO,.tag.TREND{background:#12324a;color:var(--blue)}
+.tag.WATCH{background:#2a2440;color:#c7b8ff}.tag.IGNORE{background:#1b2433;color:#7d8aa0}.tag.LOOK{background:#14532f;color:#7ff0b8}.tag.PATH{background:#3a3020;color:var(--gold)}
+.bar{height:8px;border-radius:4px;background:#1b2433;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--gold)}
+.up{color:var(--up)}.down{color:var(--down)}
+.cc-list{margin:0;padding-left:18px;line-height:1.5}.cc-list li{margin:3px 0}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #18222f}.check:last-child{border:0}
+.check b{font-size:18px;line-height:1}.check small{display:block;color:var(--muted)}
+.cc-big{font-size:26px;font-weight:900;letter-spacing:1px}
+.cc-switch button{margin:6px 6px 0 0}.cc-switch button.on{background:var(--gold);color:#111}
+details.cc-more summary{cursor:pointer;color:var(--muted);padding:8px 0;font-size:13px}
+.cc-rules td:nth-child(5){min-width:260px}
+@media(max-width:600px){.cc-grid{grid-template-columns:1fr}.cc-wrap{padding:12px}.cc-top{padding:12px}
+  .cc-brand{font-size:15px}.cc-stat strong{font-size:18px}
+  .cc-paths th:nth-child(6),.cc-paths td:nth-child(6),.cc-paths th:nth-child(8),.cc-paths td:nth-child(8),
+  .cc-paths th:nth-child(9),.cc-paths td:nth-child(9),.cc-paths td:first-child small{display:none}
+  .cc-paths td,.cc-paths th{padding:6px 4px;font-size:13px}
+  .cc-rules th:nth-child(3),.cc-rules td:nth-child(3),.cc-rules th:nth-child(5),.cc-rules td:nth-child(5){display:none}}
+
+
+:root{--bg:#070b12;--card:#0e1522;--line:#1f2b3d;--gold:#e8b45a;--up:#2fd08a;--down:#ff5d73;--muted:#8796ab;--text:#eef3fa}
+body.ls-unused{background:radial-gradient(ellipse at 50% -20%,#16233a 0,transparent 55%),var(--bg);color:var(--text);margin:0;min-height:100vh;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.ls-top{display:grid;grid-template-columns:auto repeat(5,1fr);gap:12px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line);background:#0a111ccc}
+.ls-brand{font-weight:800;letter-spacing:3px;font-size:18px}.ls-brand b{color:var(--gold)}
+.ls-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.ls-stat span{display:block;font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.ls-stat strong{font-size:24px;font-variant-numeric:tabular-nums}
+.ls-main{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr);gap:16px;padding:16px 22px}
+.ls-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.ls-card h3{margin:0 0 8px;font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+#ls-chart{width:100%;height:340px;display:block}
+.ls-bottom{display:grid;grid-template-columns:1.2fr .8fr 1fr 1.3fr .9fr;gap:16px;padding:0 22px 22px}
+.ls-decision{font-size:42px;font-weight:900;letter-spacing:2px;text-align:center;border-radius:12px;padding:12px 6px;background:#1b2433;color:#c9d3e2}
+.ls-decision.UP{background:linear-gradient(180deg,#14532f,#0e3b22);color:var(--up)}.ls-decision.DOWN{background:linear-gradient(180deg,#5a1622,#3d0f18);color:var(--down)}
+.ls-decision.SKIP{background:#3a3020;color:var(--gold)}
+.ls-note{font-size:11px;color:var(--muted);text-align:center;margin-top:6px;letter-spacing:.5px}
+.ls-timer{font-size:54px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.ls-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #18222f;font-variant-numeric:tabular-nums}.ls-row:last-child{border:0}
+.up{color:var(--up)}.down{color:var(--down)}.gold{color:var(--gold)}
+.ls-dec{display:flex;gap:14px;align-items:stretch}.ls-dec>div:last-child{flex:1}
+.ls-meter{position:relative;width:34px;border-radius:10px;background:linear-gradient(180deg,#2fd08a 0%,#1c6b49 45%,#2a3140 50%,#6b1c2a 55%,#ff5d73 100%);border:1px solid #2b3a50;min-height:150px}
+.ls-meter i{position:absolute;left:-6px;right:-6px;height:4px;border-radius:2px;background:#fff;box-shadow:0 0 10px #fff;transition:top .6s ease}
+.ls-meter b{position:absolute;left:-10px;right:-10px;height:2px;background:#e8b45a;transition:top .6s ease}
+.ls-meterlbl{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+body.stream .ls-hide{display:none}
+.ls-vol{display:flex;align-items:center;gap:12px}.ls-vol b{font-size:22px;font-weight:900;letter-spacing:2px;border-radius:10px;padding:8px 14px;background:#1b2433;color:#c9d3e2;white-space:nowrap}
+.ls-vol b.CALM{background:#12324a;color:#8fd0ff}.ls-vol b.NORMAL{background:#1b2433;color:#c9d3e2}.ls-vol b.WILD{background:#4a3410;color:#ffc04d}.ls-vol b.EXTREME{background:#5a1622;color:#ff8b9b}.ls-vol b.LEARNING{font-size:16px}
+.ls-vol small{display:block;color:var(--muted);font-size:12px;line-height:1.4}
+.ls-read{padding:0 22px 22px}.ls-read .ls-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:6px 18px}
+.ls-read h3{grid-column:1/-1}.ls-line{display:flex;gap:10px;align-items:baseline;font-size:15px;line-height:1.35}
+.ls-tag{flex:none;font-size:10px;font-weight:800;letter-spacing:1.5px;border-radius:6px;padding:3px 7px;background:#1b2433;color:#c9d3e2;min-width:62px;text-align:center}
+.ls-tag.TREND{background:#12324a;color:#8fd0ff}.ls-tag.LOOK{background:#14532f;color:#7ff0b8}.ls-tag.CAUTION{background:#4a3410;color:#ffc04d}
+.ls-tag.WATCH{background:#2a2440;color:#c7b8ff}.ls-tag.PATH{background:#3a3020;color:#e8b45a}
+.ls-win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;font-size:72px;font-weight:900;color:var(--gold);text-shadow:0 0 30px #e8b45a88}
+@media(max-width:1000px){.ls-top{grid-template-columns:repeat(2,1fr)}.ls-main,.ls-bottom{grid-template-columns:1fr}}
+
+/* 2.6.12b one page */
+.hm-h{margin:18px 0 0;font-size:13px;letter-spacing:3px;color:var(--gold);text-transform:uppercase}
+.hm .ls-main,.hm .ls-bottom,.hm .ls-read{padding:0}
+.hm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.hm-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.hm-card span{display:block;font-size:10px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}
+.hm-card strong{display:block;font-size:26px;font-variant-numeric:tabular-nums;margin-top:2px}
+.hm-card small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.hm-round{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hm-badge{font-size:22px;font-weight:900;letter-spacing:1px;border-radius:12px;padding:8px 16px;background:#273042}
+.hm-badge.play{background:#173b2a;color:#7fe0aa}.hm-badge.skip{background:#3b3017;color:#f0cf7a}.hm-badge.off{background:#2a2f39;color:#9aa6b8}.hm-badge.bad{background:#3d1b20;color:#ff9aa6}
+.hm-stop{border:1px solid #c4505d;background:#2b1418;color:#ffb3bc;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+.hm-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hm-nav{display:flex;gap:6px;flex-wrap:wrap}.hm-nav a{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+details.hm-paper>summary{cursor:pointer;font-size:13px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;padding:6px 0}
+@media(max-width:640px){.hm-card strong{font-size:22px}.hm .ls-bottom{grid-template-columns:1fr 1fr}}
+</style>
+<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.12b"></script>
+<script defer src="/static/command.js?v=2.6.12b"></script><script defer src="/static/home.js?v=2.6.12b"></script></head>
+<body class="cc">
+<div class="cc-top"><div class="cc-brand">₿ BTC <b>PROPHET</b><small id="cc-version">—</small></div>
+  <nav class="hm-nav"><a href="#real">Real money</a><a href="#round">This round</a><a href="#paths">Paths</a><a href="#caution">Caution</a><a href="#controls">Controls</a><a href="#paper">Paper</a></nav></div>
+<div class="cc-wrap hm">
+  <div class="cc-card" id="cc-lock" hidden style="border-color:#7a5a12;background:#2a2110"><h2 style="color:#ffc04d">Paper trading is not running</h2>
+    <p class="sub" id="cc-lock-msg">Old safety shutdowns may be holding it. Clearing them keeps all balances and history and does not touch real money.</p>
+    <button class="button primary" id="cc-clear">Clear old safety lock and resume paper</button></div>
+
+  <h2 class="hm-h" id="real">Real money</h2>
+  <div class="hm-card hm-round"><div><span>This round · real money</span><div class="hm-badge off" id="r-status">…</div></div>
+    <div style="flex:1;min-width:200px"><b id="r-detail">—</b><small id="r-follow"></small></div>
+    <button class="hm-stop" id="r-stop" hidden>■ Stop real money</button></div>
+  <div class="hm-grid">
+    <div class="hm-card"><span>Polymarket cash</span><strong id="r-account">—</strong><small>Read from Polymarket</small></div>
+    <div class="hm-card"><span>Real profit today</span><strong id="r-today">—</strong><small id="r-today-n">—</small></div>
+    <div class="hm-card"><span>Real profit since go-live</span><strong id="r-pnl">—</strong><small id="r-wl">—</small></div>
+    <div class="hm-card"><span>Bot money (cap $50)</span><strong id="r-cash">—</strong><small id="r-brakes">—</small></div>
+  </div>
+  <div class="hm-card"><span>Where the Polymarket balance comes from</span><div id="r-break" style="margin-top:6px">—</div></div>
+  <div class="cc-card"><h2>Real trades</h2><div class="cc-scroll"><table class="cc-table"><thead><tr><th>Time</th><th>Side</th><th>Result</th><th class="num">Price</th><th class="num">Profit</th></tr></thead><tbody id="r-trades"></tbody></table></div>
+    <p class="sub" id="r-missed" style="margin-top:8px"></p></div>
+
+  <h2 class="hm-h" id="round">This round</h2>
+  <div class="ls-main">
+  <div class="ls-card"><h3>Live Bitcoin vs price to beat · this round</h3><canvas id="ls-chart"></canvas></div>
+  <div class="ls-card"><h3>Market mood · volatility</h3><div class="ls-vol"><b id="v-level">—</b><div><strong id="v-move">—</strong><small id="v-note">Waiting for 2 minutes of live prices</small></div></div></div>
+</div>
+
+  <div class="ls-bottom">
+  <div class="ls-card"><h3>Round decision</h3><div class="ls-dec">
+    <div><div class="ls-meter" id="m-bar" title="White: our live chance of UP. Gold: the market's price."><i id="m-bot"></i><b id="m-mkt"></b></div></div>
+    <div><div class="ls-decision" id="d-text">WAITING</div><div class="ls-note" id="d-note">—</div>
+      <div class="ls-meterlbl" id="m-lbl">Bot: — · Market: —</div></div></div></div>
+  <div class="ls-card"><h3>Time left</h3><div class="ls-timer" id="d-timer">—</div></div>
+  <div class="ls-card"><h3>Price</h3>
+    <div class="ls-row"><span>Price to beat</span><b id="p-ptb">—</b></div>
+    <div class="ls-row"><span>Live BTC</span><b id="p-live">—</b></div>
+    <div class="ls-row"><span>Distance</span><b id="p-gap">—</b></div></div>
+  <div class="ls-card"><h3>Position</h3>
+    <div class="ls-row"><span>Side · shares</span><b id="x-shares">—</b></div>
+    <div class="ls-row"><span>Entry</span><b id="x-entry">—</b></div>
+    <div class="ls-row"><span>Now</span><b id="x-now">—</b></div>
+    <div class="ls-row"><span>P/L</span><b id="x-pl">—</b></div></div>
+  <div class="ls-card"><h3>Streaks</h3>
+    <div class="ls-row"><span>Current win streak</span><b id="s-cur" class="gold">0</b></div>
+    <div class="ls-row"><span>Longest</span><b id="s-long" class="gold">0</b></div></div>
+</div>
+
+
+  <h2 class="hm-h" id="paths">Paths · who is in charge</h2>
+  <div class="cc-card"><h2>Logic paths · which one is in charge</h2>
+    <p class="sub">Every strategy trades on paper every round. Ranked by proof, then by profit after a safety margin. The green row is what real money follows in AUTO. "At $3" is what it would have made or lost with $3 per trade; "Share" is its slice of all paper profit (attribution index).</p>
+    <div class="cc-scroll"><table class="cc-table cc-paths"><thead><tr><th>Path</th><th>Status</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Per $1</th><th class="num">95% range</th><th class="num">At $3</th><th>Share</th><th class="num">Streak</th></tr></thead><tbody id="t-paths"></tbody></table></div>
+    <div class="cc-switch"><button class="button" data-f="auto">AUTO (best proven path)</button><button class="button" data-f="selective">Pin: Selective</button><button class="button" data-f="adaptive">Pin: Adaptive</button><small id="f-msg" style="color:var(--muted)"></small></div>
+  </div>
+
+  <div class="cc-grid" id="caution">
+    <div class="cc-card"><h2>Can it go live?</h2><p class="sub">Each step, and how to clear it.</p><div id="t-check"></div></div>
+    <div class="cc-card"><h2>Market read · right now</h2><p class="sub">What the master sheet sees this round.</p><div id="t-read"></div></div>
+  </div>
+
+  <div class="cc-card"><h2>Master sheet · when to use caution and when not to trade</h2>
+    <p class="sub">Everything the research found. USE = acts on it, WATCH = shown and logged, IGNORE = tested, no effect. Live check = how often it has been right here since logging started.</p>
+    <div class="cc-scroll"><table class="cc-table cc-rules"><thead><tr><th>Status</th><th>Rule</th><th>Look for</th><th>What the bot does</th><th>Evidence</th><th>Live check</th></tr></thead><tbody id="t-rules"></tbody></table></div></div>
+
+  <div class="cc-grid">
+    <div class="cc-card"><h2>Flags · what each one needs</h2><p class="sub">FAIL needs action. WARN is worth a look. INFO clears by itself with more data.</p>
+      <div class="cc-scroll"><table class="cc-table"><thead><tr><th></th><th>Check</th><th>What clears it</th></tr></thead><tbody id="t-flags"></tbody></table></div>
+      <details class="cc-more"><summary id="t-info-sum">INFO</summary><div class="cc-scroll"><table class="cc-table"><tbody id="t-info"></tbody></table></div></details></div>
+    <div class="cc-card"><h2>How it decides and reverts</h2><ul class="cc-list" id="t-revert"></ul>
+      <h2 style="margin-top:14px">Rules set for real money</h2><ul class="cc-list" id="t-rules-set"></ul></div>
+  </div>
+
+  <div class="cc-card"><h2>What is running</h2><div class="cc-scroll"><table class="cc-table"><tbody id="t-models"></tbody></table></div></div>
+
+
+  <h2 class="hm-h" id="controls">Controls</h2>
+  <div class="cc-card"><div class="hm-controls">
+    <button class="button" id="c-pause">Pause paper</button><button class="button" id="c-resume">Resume paper</button>
+    <button class="button" id="c-check">Check for update</button><button class="button" id="c-install">Install update</button>
+    <button class="button" id="ls-sound">🔊 Enable win sound</button><button class="button" id="ls-test">Test sound</button>
+    <a class="button" href="/api/export/quick.xlsx">Quick report</a><a class="button" href="/reports/excel">All reports</a></div>
+    <p class="sub" id="c-msg" style="margin-top:8px">—</p></div>
+
+  <details class="hm-paper" id="paper"><summary>Paper research (not real money)</summary>
+    <div class="cc-card"><h2>Paper accounts</h2><div id="ls-accounts"></div></div>
+    <div class="cc-stats">
+    <div class="cc-stat"><span>Real money</span><strong id="s-live">—</strong><small id="s-live-note">—</small></div>
+    <div class="cc-stat"><span>Following</span><strong id="s-follow" style="font-size:17px">—</strong><small>Real money copies this path</small></div>
+    <div class="cc-stat"><span>Bot cash (real)</span><strong id="s-cash">—</strong><small id="s-cash-note">—</small></div>
+    <div class="cc-stat"><span>Since go-live</span><strong id="s-pnl">—</strong><small id="s-wl">—</small></div>
+    <div class="cc-stat"><span>Sim book (background)</span><strong id="s-sim">—</strong><small id="s-sim-note">What real money would be doing</small></div>
+    <div class="cc-stat"><span>Win streak</span><strong id="s-streak">—</strong><small>Since go-live (resets each session)</small></div>
+    <div class="cc-stat"><span>System audit</span><strong id="s-audit" style="font-size:17px">—</strong><small>pass · warn · fail · info</small></div>
+  </div>
+
+
+    <div style="display:none"><div class="ls-top">
+  <div class="ls-brand">₿ BTC <b>PROPHET</b> LIVE <a href="/command" class="ls-hide" style="font-size:11px;letter-spacing:1px;color:var(--muted);margin-left:8px">COMMAND CENTER</a></div>
+  <div class="ls-stat"><span id="t-mode">Real money</span><strong id="t-cash">—</strong></div>
+  <div class="ls-stat"><span>Wins / losses</span><strong id="t-wl">—</strong></div>
+  <div class="ls-stat"><span>Win %</span><strong id="t-pct">—</strong></div>
+  <div class="ls-stat"><span>Profit</span><strong id="t-pnl">—</strong></div>
+  <div class="ls-stat"><span>Fast favourite (paper)</span><strong id="t-paper">—</strong></div>
+</div><div id="ls-read"></div></div>
+    <p class="sub"><a href="/classic" style="color:var(--gold)">Open the full research dashboard</a></p>
+  </details>
+</div>
+<div class="ls-win" id="ls-win" hidden>WIN!</div>
+</body></html>

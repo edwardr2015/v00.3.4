@@ -126,7 +126,13 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
-## 2.6.12
+## 2.6.13
+- ONE page with everything (no tabs) at http://127.0.0.1:8000, also on the phone: Real money first (Polymarket cash, real profit, real trades, this round PLAYING/SKIPPING, Stop), then This round (chart, timer, meter, market mood), Paths (who is in charge, AUTO / Pin), Caution (master sheet, flags), Controls (pause/resume, updates, sound, reports), and Paper research collapsed at the bottom. The 2.6.12 tabs were blank (the pages refuse to show inside frames); they are gone.
+- Prices were up to 20 s old: Polymarket's CDN served a cached order book (cache HIT, age 17-21 s). The collector and the pre-order quote now bypass the cache. Paper results recorded before 2.6.13 used those older prices and may look better than reality.
+- Fresh quote before each real order uses the uncached public quote (about 0.4 s); a failed quote records its error name in the skip reason.
+- Losing-streak pause: 5 losses in a row, 30 minutes (3 losses / 1 hour cost $16 of $69 on the followed path).
+
+## 2.6.12 (replaced by 2.6.13)
 - One page with tabs at http://127.0.0.1:8000 (and on the phone): Real money (default) · This round · Paths · Paper research · Settings. Real money shows only real figures: Polymarket cash, real profit today and since go-live, real trades won/lost, this round PLAYING/SKIPPING, and a Stop button. Paper accounts are in the Paper research tab. Old addresses (/command, /live, /remote) open the matching tab; /live?stream=1 still gives the full-screen stream view.
 - Fills: right before each real order the bot asks Polymarket for a fresh best bid/ask and prices the order from it (plus up to 3c); if that quote takes over 2 seconds or fails, it skips. The quote is saved with each order so misses can be measured.
 

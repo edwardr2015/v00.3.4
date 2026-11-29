@@ -165,7 +165,10 @@ class Collector:
             },
         )
         # The bare /book route returned 404 during verification; this variant returned the book.
-        data = await self.api.get(US_BASE, "/v1/markets/" + current["slug"] + "/book", limit=100)
+        # 2.6.12b: a unique tag per request. Without it Polymarket's CDN served a cached book 17-21 s old
+        # (cf-cache-status HIT, age 17-21), so paper fills and real limits used prices that were already gone.
+        data = await self.api.get(US_BASE, "/v1/markets/" + current["slug"] + "/book", limit=100,
+                                  fresh=int(time.time() * 1000))
         book = parse_book(data, current["slug"])
         prior = self.store.get("book") or {}
         if prior.get("slug") == book["slug"] and book["timestamp"] < prior["timestamp"]:

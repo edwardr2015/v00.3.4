@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 
 BANKROLL, STAKE, MAX_PRICE = 50.0, 3.0, .90
 MAX_TRADES_PER_DAY, DAILY_LOSS_LIMIT = 40, 10.0
-LOSS_STREAK, COOL_OFF = 3, 3600   # 2.6.11: after 3 real losses in a row, sit out for an hour
+LOSS_STREAK, COOL_OFF = 5, 1800   # 2.6.12b: after 5 real losses in a row, sit out 30 min (3-loss/1-hour pause cost $16 of $69 on the followed path)
 MIN_SECONDS_LEFT, MAX_BOOK_AGE = 30, 3.0
 FEE_RATE = .11
 EXTRA_CENTS = 3          # 2.6.11: most a buy may pay above the quoted ask (still never above 90c)
@@ -405,7 +405,7 @@ def balance_breakdown(store, db):
 
 
 def cooling_off(db, now):
-    """2.6.11 brake: seconds left in the 1-hour pause after LOSS_STREAK real losses in a row (else 0)."""
+    """2.6.11 brake (2.6.12b: 5 losses, 30 min): seconds left in the pause after LOSS_STREAK real losses in a row (else 0)."""
     rows = db.execute("""SELECT pnl, end FROM live_orders WHERE mode='LIVE' AND pnl IS NOT NULL
         ORDER BY end DESC LIMIT ?""", (LOSS_STREAK,)).fetchall()
     if len(rows) < LOSS_STREAK or any(r["pnl"] > 0 for r in rows):
@@ -450,7 +450,40 @@ def now_card(store, db, now=None):
                 pnl=l["pnl"], trades=l["trades"], wins=l["wins"], losses=l["losses"],
                 account=(store.get("live_start", None) or {}).get("seen"),
                 cooling_minutes=round(cool / 60) if cool else 0, breakdown=balance_breakdown(store, db),
-                brakes=f"$3 a trade · stops at -${DAILY_LOSS_LIMIT:.0f} a day · 1-hour pause after {LOSS_STREAK} losses in a row")
+                brakes=f"$3 a trade · stops at -${DAILY_LOSS_LIMIT:.0f} a day · {COOL_OFF // 60}-min pause after {LOSS_STREAK} losses in a row")
+
+
+def fetch_quote(slug, timeout=2.0):
+    """2.6.12b: best UP bid/ask straight from Polymarket's public gateway, bypassing its CDN cache
+    (unique tag + no-cache). Tries the quick quote, then the order book."""
+    import httpx
+    headers = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
+    base = "https://gateway.polymarket.us/v1/markets/" + slug
+
+    def px(v):
+        return _num(v.get("value") if isinstance(v, dict) else v)
+    t0 = time.time()
+    try:
+        r = httpx.get(base + "/bbo", params=dict(fresh=int(time.time() * 1000)), headers=headers, timeout=timeout)
+        r.raise_for_status()
+        md = r.json().get("marketData", {})
+        bid, ask = px(md.get("bestBid")), px(md.get("bestAsk"))
+        if bid and ask:
+            return dict(bid=bid, ask=ask, bid_size=md.get("bidDepth"), ask_size=md.get("askDepth"), source="bbo",
+                        cache=r.headers.get("cf-cache-status"))
+    except Exception:  # noqa: BLE001 - try the book
+        pass
+    left = max(.3, timeout - (time.time() - t0))
+    r = httpx.get(base + "/book", params=dict(limit=5, fresh=int(time.time() * 1000)), headers=headers, timeout=left)
+    r.raise_for_status()
+    md = r.json().get("marketData", {})
+    bids = [px(x.get("px")) for x in md.get("bids") or []]
+    asks = [px(x.get("px")) for x in md.get("offers") or []]
+    return dict(bid=max((x for x in bids if x), default=None), ask=min((x for x in asks if x), default=None),
+                source="book", cache=r.headers.get("cf-cache-status"))
+
+
+QUOTE = fetch_quote
 
 
 class LiveTrader:
@@ -548,7 +581,7 @@ class LiveTrader:
                 reasons.append("DAILY_LOSS_LIMIT")
             cooling = cooling_off(db, now)
             if cooling:
-                reasons.append("COOLING_OFF_AFTER_3_LOSSES")
+                reasons.append("COOLING_OFF_AFTER_LOSING_STREAK")
             order, why = plan(db, fresh, new["slug"], new["side"], now, new["end"])
             if why:
                 reasons.append(why)
@@ -610,35 +643,27 @@ class LiveTrader:
                 self._stop(f"fill cost ${cost + fees:.2f} above the $3 limit on {new['slug']}")
 
     async def _fresh_book(self, slug, store_book, checked, now):
-        """2.6.12: the recorded order book can be ~30 s old, by which time Polymarket's price has moved more
-        than the 3c allowance. Ask Polymarket for the best bid/ask right before the order and price from that.
-        Returns (book, None) or (None, skip reason). The book is saved with the order so misses can be measured."""
-        try:
-            markets = getattr(self._client(), "markets", None)
-        except Exception:  # noqa: BLE001
-            markets = None
-        if markets is None or not hasattr(markets, "bbo"):
-            if not checked or now - checked > MAX_BOOK_AGE:      # no quote API (tests): recorded book if fresh
+        """2.6.12b: price every real order from a quote fetched right before it, bypassing Polymarket's CDN
+        cache (the plain book was 17-21 s old). Returns (book, None) or (None, skip reason); the book is saved
+        with the order so misses can be measured."""
+        if QUOTE is None:                               # tests without a quote source: recorded book if fresh
+            if not checked or now - checked > MAX_BOOK_AGE:
                 return None, "STALE_BOOK"
             return store_book, None
         t0 = time.time()
         try:
-            data = await asyncio.to_thread(markets.bbo, slug)
-        except Exception:  # noqa: BLE001 - no fresh price, no order
-            return None, "NO_FRESH_PRICE"
+            q = await asyncio.to_thread(QUOTE, slug, FRESH_MAX_AGE)
+        except Exception as exc:  # noqa: BLE001 - no fresh price, no order
+            return None, "NO_FRESH_PRICE:" + type(exc).__name__
         took = time.time() - t0
+        bid, ask = q.get("bid"), q.get("ask")
+        if bid is None or ask is None or not 0 < bid < ask < 1:
+            return None, "NO_FRESH_PRICE:EMPTY"
         if took > FRESH_MAX_AGE:
             return None, "FRESH_PRICE_TOO_SLOW"
-        md = (data or {}).get("marketData", data or {})
-
-        def px(v):
-            v = v.get("value") if isinstance(v, dict) else v
-            return _num(v)
-        bid, ask = px(md.get("bestBid") or md.get("bid")), px(md.get("bestAsk") or md.get("ask"))
-        if bid is None or ask is None or not 0 < bid < ask < 1:
-            return None, "NO_FRESH_PRICE"
-        return dict(slug=slug, bids=[dict(price=bid, quantity=md.get("bidDepth"))], asks=[dict(price=ask, quantity=md.get("askDepth"))],
-                    fetched=round(time.time(), 3), took=round(took, 3), recorded_age=(round(now - checked, 1) if checked else None)), None
+        return dict(slug=slug, bids=[dict(price=bid, quantity=q.get("bid_size"))], asks=[dict(price=ask, quantity=q.get("ask_size"))],
+                    source=q.get("source"), cache=q.get("cache"), fetched=round(time.time(), 3), took=round(took, 3),
+                    recorded_age=(round(now - checked, 1) if checked else None)), None
 
     async def _reconcile(self, now, limit=5):
         """Ask Polymarket about orders recorded NOT_FILLED (each once) and the real balance (once a minute)."""

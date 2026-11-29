@@ -36,7 +36,7 @@ def test_unified_controls_and_safe_update(tmp_path):
     app=create_app(str(tmp_path/"private.sqlite"),collect=False,auth_required=False)
     with TestClient(app) as client:
         assert "Nine-model paper leaderboard" in client.get("/classic").text
-        assert client.get("/research-dashboard",follow_redirects=False).headers["location"]=="/?tab=paper"
+        assert client.get("/research-dashboard",follow_redirects=False).headers["location"]=="/#paper"
         rows=client.get("/api/competition").json()
         assert {r["model"] for r in rows}==set(PARTICIPANTS) and len(rows)==9
         assert all(r["cash"]==1000 and r["wins"]==0 for r in rows)

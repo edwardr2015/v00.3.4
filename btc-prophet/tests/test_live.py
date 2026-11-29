@@ -65,6 +65,7 @@ def setup(tmp_path, mode="LIVE", **kw):
     trader = live.LiveTrader(store)
     trader.client = FakeClient(**kw)
     live.CONFIRM_WAIT = 0
+    live.QUOTE = None                                  # tests: no network; recorded book if fresh
     return store, trader
 
 
@@ -389,17 +390,17 @@ def test_losing_streak_pause_survives_switching_live_off_and_on(tmp_path):
     now = time.time()
     with store.connect() as db:
         live.initialize(db)
-        for i in range(3):
+        for i in range(5):                                          # 2.6.12b: 5 losses in a row
             db.execute("""INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,filled,cost,fees,pnl)
-                VALUES (?,?, 'LIVE','UP',.5,6,'{}','SETTLED',?,6,3,0,-3)""", (f"L{i}", now - 900 + i * 300, now - 600 + i * 300))
+                VALUES (?,?, 'LIVE','UP',.5,6,'{}','SETTLED',?,6,3,0,-3)""", (f"L{i}", now - 1500 + i * 300, now - 1200 + i * 300))
     live.set_mode(store, "OFF", "test")
     (tmp_path / "live-mode").write_text("LIVE")                   # owner switches it back on
     market(store, now, slug="m9")
     run(trader, now)
     assert trader.client.orders.sent == []
     with store.connect() as db:
-        assert "COOLING_OFF_AFTER_3_LOSSES" in db.execute("SELECT state FROM live_orders WHERE slug='m9'").fetchone()[0]
-        assert live.cooling_off(db, now + 3600) == 0               # pause ends after an hour
+        assert "COOLING_OFF_AFTER_LOSING_STREAK" in db.execute("SELECT state FROM live_orders WHERE slug='m9'").fetchone()[0]
+        assert live.cooling_off(db, now + 1800) == 0               # pause ends after 30 minutes
 
 
 def test_now_card_says_playing_or_skipping_and_stop_works_from_anywhere(tmp_path):
@@ -417,8 +418,8 @@ def test_now_card_says_playing_or_skipping_and_stop_works_from_anywhere(tmp_path
     r = c.post("/api/live/mode/off", headers=H)
     assert r.status_code == 200 and live.mode(store) == "OFF"
     assert c.get("/api/live/now").json()["status"] == "OFF"
-    page = c.get("/command").text
-    assert "realnow.js" in page
+    page = c.get("/command").text                                  # 2.6.12b: redirects to the one page
+    assert 'id="r-stop"' in page and 'id="r-status"' in page
 
 
 def test_balance_breakdown_adds_up_to_the_polymarket_balance(tmp_path):
@@ -452,22 +453,19 @@ def test_main_model_trust_learns_from_its_own_trades(tmp_path):
 
 # ---------------- 2.6.12 ----------------
 
-class FakeMarkets:
-    def __init__(self, bid, ask, slow=False, fail=False):
-        self.bid, self.ask, self.slow, self.fail = bid, ask, slow, fail
-
-    def bbo(self, slug):
-        if self.fail:
+def fake_quote(bid, ask, slow=False, fail=False):
+    def q(slug, timeout):
+        if fail:
             raise RuntimeError("down")
-        if self.slow:
+        if slow:
             time.sleep(live.FRESH_MAX_AGE + .1)
-        return dict(marketData=dict(marketSlug=slug, bestBid=dict(value=str(self.bid)), bestAsk=dict(value=str(self.ask)),
-                                    bidDepth=40, askDepth=60))
+        return dict(bid=bid, ask=ask, bid_size=40, ask_size=60, source="bbo", cache="MISS")
+    return q
 
 
 def test_order_is_priced_from_a_fresh_quote_and_the_quote_is_saved(tmp_path):
     store, trader = setup(tmp_path)
-    trader.client.markets = FakeMarkets(.60, .62)                  # the recorded book (55/57) is out of date
+    live.QUOTE = fake_quote(.60, .62)                              # the recorded book (55/57) is out of date
     now = time.time()
     market(store, now, side="UP", bid=.55, ask=.57)
     run(trader, now)
@@ -481,7 +479,7 @@ def test_order_is_priced_from_a_fresh_quote_and_the_quote_is_saved(tmp_path):
 def test_no_order_when_the_fresh_quote_is_slow_or_missing(tmp_path):
     for kind in ("slow", "fail"):
         store, trader = setup(tmp_path / kind)
-        trader.client.markets = FakeMarkets(.60, .62, **{kind: True})
+        live.QUOTE = fake_quote(.60, .62, **{kind: True})
         now = time.time()
         market(store, now)
         run(trader, now)

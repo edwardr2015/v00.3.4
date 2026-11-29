@@ -152,3 +152,9 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 - live._fresh_book: markets.bbo(slug) right before each real order (FRESH_MAX_AGE 2 s, else SKIPPED:FRESH_PRICE_TOO_SLOW / NO_FRESH_PRICE); plan() prices from it; saved in live_orders.book (with took, recorded_age). Clients without a quote API fall back to the recorded book only if fresh (tests).
 - One page: / = static/app.html + onepage.js (tabs real/round/paths/paper/settings; old pages in iframes at /classic, /classic/command, /classic/live, /classic/remote). /command,/live,/remote,/research-dashboard -> 307 /?tab=...; /live?stream=1 keeps the stream view. realnow.js in an iframe: no bar, links target _top.
 - Owner's Mac session found: 2.6.11's first order (DOWN 55c) expired; dashboard book "STALE · 27s old".
+
+## 2.6.13 (build 42)
+- FOUND: gateway /v1/markets/{slug}/book is cached by Cloudflare (cf-cache-status HIT, age 17-21 s). Collector now adds fresh=<ms> per request; live.fetch_quote (QUOTE) = public /bbo with fresh tag + no-cache, fallback /book (~0.4 s, MISS). Paper results before 2.6.13 were priced from up-to-20 s old books (likely optimistic).
+- 2.6.12's tabs were blank: CSP frame-ancestors 'none'. Replaced by static/home.html (built by sims/build_home.py from livescreen + command markup) + home.js; / serves it; /command,/live,/remote,/research-dashboard -> /#paths,#round,#controls,#paper; /classic/* keep the old pages; /live?stream=1 unchanged.
+- LOSS_STREAK 5, COOL_OFF 1800 (replay: 3/1 h pause cost $16 of $69 on settlement_live).
+- Owner's Mac on 2.6.12 showed every real order SKIPPED: NO_FRESH_PRICE (SDK bbo failed there; error now recorded).

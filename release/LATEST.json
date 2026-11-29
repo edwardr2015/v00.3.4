@@ -1,1 +1,1 @@
-{"build": 41, "file": "ai-btc-prophet-2.6.12.zip", "sha256": "88a8db8ff34b05347603167d97f11365e4128f6a786d2a80df384ff52fa148cd", "notes": "2.6.12: one page with tabs (real money first), fresh Polymarket quote before every real order"}
+{"build": 42, "file": "ai-btc-prophet-2.6.13.zip", "sha256": "426110053c48d56d019c6ebebf3ef20f38573b4671dde14b8c27e6e248a6ba3e", "notes": "2.6.13: one page with everything, uncached Polymarket prices (book was 17-21 s old), working fresh quote before real orders, 5-loss/30-min pause"}
