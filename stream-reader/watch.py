@@ -52,35 +52,84 @@ def ffmpeg():
 def source_info(link):
     """Video stream address and details for a YouTube (or other) link, via yt-dlp."""
     import yt_dlp
-    with yt_dlp.YoutubeDL(dict(quiet=True, format="bestvideo[height<=1080][ext=mp4]/bestvideo[height<=1080]/best")) as y:
+    with yt_dlp.YoutubeDL(dict(quiet=True, no_warnings=True,
+                               format="bestvideo[height<=1080][ext=mp4]/bestvideo[height<=1080]/best")) as y:
         info = y.extract_info(link, download=False)
     return dict(url=info["url"], title=info.get("title", "video"), id=info.get("id", "video"),
                 start=info.get("release_timestamp") or info.get("timestamp"), live=bool(info.get("is_live")),
-                duration=info.get("duration"))
+                duration=info.get("duration"), headers=info.get("http_headers") or {})
 
 
-def frames(media, every, folder):
-    """Yield (seconds, image) every `every` seconds from a video address or file, using ffmpeg."""
-    cmd = [ffmpeg(), "-loglevel", "error", "-i", media, "-vf", f"fps=1/{every}", "-q:v", "3", str(Path(folder) / "f%07d.jpg")]
-    proc = subprocess.Popen(cmd)
-    done, n = set(), 0
+def _ffmpeg_cmd(media, every, folder, start=0, length=None, headers=None, first=1):
+    cmd = [ffmpeg(), "-nostdin", "-loglevel", "error"]
+    if headers:
+        cmd += ["-headers", "".join(f"{k}: {v}\r\n" for k, v in headers.items())]
+    if str(media).startswith("http"):
+        cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "30"]
+    if start:
+        cmd += ["-ss", str(start)]
+    cmd += ["-i", str(media)]
+    if length:
+        cmd += ["-t", str(length)]
+    return cmd + ["-vf", f"fps=1/{every}", "-q:v", "3", "-start_number", str(first), str(Path(folder) / "f%07d.jpg")]
+
+
+def frames(media, every, folder, start=0, length=None, headers=None, refresh=None, max_waiting=60):
+    """Yield (seconds, image) every `every` seconds from a video address or file, using ffmpeg.
+    ffmpeg is paused while `max_waiting` pictures are unread (keeps the disk small). If the stream
+    breaks (YouTube addresses expire after some hours), `refresh()` gets a new address and it carries on
+    from the last picture read, up to 5 times."""
+    import signal
+    pos, tries = start, 0
     while True:
-        files = sorted(Path(folder).glob("f*.jpg"))
-        ready = files[:-1] if proc.poll() is None else files       # the newest file may still be writing
-        for f in ready:
-            if f in done:
-                continue
-            n = int(f.stem[1:])
-            try:
-                img = Image.open(f).convert("RGB")
-            except OSError:
-                continue
-            done.add(f)
-            yield (n - 1) * every, img
-            f.unlink(missing_ok=True)
-        if proc.poll() is not None and all(f in done for f in files):
-            break
-        time.sleep(.5)
+        first = int(round(pos / every)) + 1
+        proc = subprocess.Popen(_ffmpeg_cmd(media, every, folder, pos, length and max(0, length - (pos - start)),
+                                            headers, first))
+        paused, got = False, 0
+        try:
+            while True:
+                files = sorted(Path(folder).glob("f*.jpg"))
+                running = proc.poll() is None
+                if running and not paused and len(files) > max_waiting:
+                    proc.send_signal(signal.SIGSTOP); paused = True
+                elif paused and len(files) < max_waiting // 2:
+                    proc.send_signal(signal.SIGCONT); paused = False
+                ready = files[:-1] if running and not paused else files   # the newest file may still be writing
+                if paused:
+                    ready = files[:-1]
+                for f in ready:
+                    try:
+                        img = Image.open(f).convert("RGB")
+                    except OSError:
+                        if not running:
+                            f.unlink(missing_ok=True)
+                        continue
+                    t = (int(f.stem[1:]) - 1) * every
+                    f.unlink(missing_ok=True)
+                    got += 1
+                    pos = t + every
+                    yield t, img
+                if not running and not list(Path(folder).glob("f*.jpg")):
+                    break
+                if not ready:
+                    time.sleep(.3)
+        finally:
+            if proc.poll() is None:
+                if paused:
+                    proc.send_signal(signal.SIGCONT)
+                proc.kill()
+        if proc.returncode == 0 or refresh is None or (length and pos - start >= length):
+            return
+        tries = tries + 1 if got == 0 else 1
+        if tries > 5:
+            print("  Stream kept failing; stopping this video here.")
+            return
+        print(f"  Stream broke at {pos:.0f}s; reconnecting...")
+        time.sleep(10 * tries)
+        try:
+            media, headers = refresh()
+        except Exception as e:  # noqa: BLE001
+            print("  Could not reconnect:", e)
 
 
 def screenshots(folder):

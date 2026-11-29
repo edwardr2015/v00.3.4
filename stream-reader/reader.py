@@ -96,6 +96,18 @@ class Reader:
         cfg = "--psm 7" + (f" -c tessedit_char_whitelist={chars}" if chars else "")
         return pytesseract.image_to_string(img, config=cfg).strip()
 
+    def all_text(self, img):
+        """Every piece of text on the whole picture with its box (fractions, top-left origin): used by --check."""
+        img = trim_borders(img.convert("RGB"))
+        if self.engine == "vision":
+            return _vision_boxes(img)
+        import pytesseract
+        d = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT)
+        w, h = img.size
+        return [dict(text=t, box=(round(d["left"][i] / w, 4), round(d["top"][i] / h, 4),
+                                  round((d["left"][i] + d["width"][i]) / w, 4), round((d["top"][i] + d["height"][i]) / h, 4)))
+                for i, t in enumerate(d["text"]) if t.strip()]
+
     def read(self, img):
         img = trim_borders(img.convert("RGB"))
         raw = {}
@@ -122,6 +134,28 @@ def _vision_text(img):
     handler = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(cg, None)
     handler.performRequests_error_([request], None)
     return " ".join(str(o.topCandidates_(1)[0].string()) for o in (request.results() or []))
+
+
+def _vision_boxes(img):
+    import io
+    import Quartz
+    import Vision
+    from Foundation import NSData
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="PNG")
+    data = NSData.dataWithBytes_length_(buf.getvalue(), len(buf.getvalue()))
+    cg = Quartz.CGImageSourceCreateImageAtIndex(Quartz.CGImageSourceCreateWithData(data, None), 0, None)
+    request = Vision.VNRecognizeTextRequest.alloc().init()
+    request.setRecognitionLevel_(0)
+    request.setUsesLanguageCorrection_(False)
+    Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(cg, None).performRequests_error_([request], None)
+    out = []
+    for o in request.results() or []:
+        b = o.boundingBox()                      # normalised, origin bottom-left
+        x, y, w, h = b.origin.x, b.origin.y, b.size.width, b.size.height
+        out.append(dict(text=str(o.topCandidates_(1)[0].string()),
+                        box=(round(x, 4), round(1 - y - h, 4), round(x + w, 4), round(1 - y, 4))))
+    return out
 
 
 def _money(text):

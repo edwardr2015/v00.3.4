@@ -38,3 +38,11 @@ rejected/partial flags.
 - Plain "buy the favourite at 70-85c around 2:00-2:45" wins 76-79% on 5,101 markets: loses after fees.
 - Same with live BTC trigger: profitable ONLY if filled mid-move (84-89% wins, +1..+8c per $1); loses if filled after
   the market catches up. The fill price is the whole question.
+
+## Work in progress (cloud session, 2026-11-29) - not released, stream-reader.zip unchanged
+- reader.py: added Reader.all_text() (whole-picture text with boxes) for calibrating the untested REGIONS.
+- watch.py: frames() rewritten (pauses ffmpeg so the disk stays small, sends yt-dlp headers, reconnects
+  when the YouTube address expires). STILL TO DO: --check mode (save a frame + all_text dump to calibrate),
+  --minutes limit for a short test, per-link try/except + skip finished videos, nice -n 15 in the .command.
+- links.txt is empty: owner must paste the G30 video links.
+- Cloud box could not reach gateway.polymarket.us or YouTube; do steps 1-3 on the Mac.
