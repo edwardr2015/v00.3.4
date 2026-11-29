@@ -37,7 +37,9 @@ async function real(){
     body.append(tr);
   }
   if(!filled.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='No filled real trades in the latest 20 orders.';tr.append(td);body.append(tr);}
-  $('r-missed').textContent=`Latest 20 real orders: ${filled.length} filled · ${missed} not filled · ${skipped} skipped.`;
+  const f=s.fills||{};
+  $('r-missed').textContent=`Latest 20 real orders: ${filled.length} filled · ${missed} not filled · ${skipped} skipped.`+
+    (f.tried?` Fill rate since fresh quotes: ${f.filled}/${f.tried} (${Math.round(100*f.rate)}%), quote in ${f.quote_seconds}s.`:'');
 }
 $('r-stop').onclick=async()=>{
   if(!confirm('Stop real-money trading now? Paper trading keeps running. Turning it back on is done on the Mac.'))return;
@@ -80,4 +82,16 @@ $('c-live').onclick=()=>{
 };
 status();setInterval(status,10000);
 real();setInterval(real,5000);
+async function stopTest(){
+  try{
+    const c=await api('/api/command');const t=c.stop_test;if(!t)return;
+    $('st-verdict').textContent=t.verdict;
+    $('st-hold').textContent=money(t.hold.net);tone($('st-hold'),t.hold.net);
+    $('st-hold-n').textContent=`${t.hold.trades} trades · ${t.hold.wins} won · ${t.hold.full_losses} full losses`;
+    $('st-stop').textContent=money(t.stop.net);tone($('st-stop'),t.stop.net);
+    $('st-stop-n').textContent=`${t.stop.trades} trades · stop fired ${t.stop.stops}× (saved ${t.stop.saved}, sold ${t.stop.cut_winners} winners) · ${t.stop.full_losses} full losses`;
+    $('st-since').textContent=c.fresh_since?`Paths and AUTO count only trades since ${new Date(c.fresh_since*1000).toLocaleString()} (live prices).`:'';
+  }catch(e){}
+}
+stopTest();setInterval(stopTest,30000);
 })();

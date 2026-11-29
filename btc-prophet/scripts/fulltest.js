@@ -78,6 +78,7 @@ const BASE = 'http://127.0.0.1:8772', DATA = '/home/user/clicktest';
   const m = await b.newPage({ viewport: { width: 390, height: 844 } }); await m.goto(BASE + '/', { waitUntil: 'networkidle' }); await m.waitForTimeout(3000);
   const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   ok('Phone width: no sideways scrolling of the page', overflow <= 2, overflow + 'px');
+  await p.waitForTimeout(1000); ok('Stop-loss test card filled', (await text('st-verdict')).length > 5, await text('st-verdict'));
   ok('No page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   ok('No server errors', bad.length === 0, bad.slice(0, 3).join(' | '));
   console.log(JSON.stringify(results));

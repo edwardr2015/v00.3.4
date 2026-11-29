@@ -487,3 +487,59 @@ def test_no_order_when_the_fresh_quote_is_slow_or_missing(tmp_path):
         with store.connect() as db:
             state = db.execute("SELECT state FROM live_orders").fetchone()[0]
         assert ("TOO_SLOW" if kind == "slow" else "NO_FRESH_PRICE") in state
+
+
+# ---------------- 2.6.16 ----------------
+
+def test_stop_test_copies_entries_and_stop_sells_below_30c_only_when_not_wild(tmp_path, monkeypatch):
+    from prophet import simbook, stopbook
+    store, trader = setup(tmp_path, mode="OFF", follows="selective")
+    now = time.time()
+    market(store, now, side="UP", bid=.60, ask=.62)                # Selective opens; sim book copies it
+    run(trader, now)
+    with store.connect() as db:
+        assert simbook.ledger(db)["open"] == 1
+        stopbook.step(db, now)
+        t = {r["rule"]: r for r in db.execute("SELECT * FROM stop_trades")}
+        assert set(t) == {"stop_hold", "stop_30"} and t["stop_30"]["price"] == .62
+    monkeypatch.setattr(stopbook, "_regime", lambda db, now: "CALM")
+    store.put("book", dict(slug="m1", bids=[dict(price=.25, quantity=50)], asks=[dict(price=.27, quantity=50)], timestamp=now + 5))
+    with store.connect() as db:
+        stopbook.step(db, now + 5)
+        t = {r["rule"]: r for r in db.execute("SELECT * FROM stop_trades")}
+        assert t["stop_30"]["status"] == "SOLD" and t["stop_hold"]["status"] == "OPEN"
+        db.execute("INSERT INTO verified_markets VALUES ('m1',?,?,'DOWN',1,0,?,'f','{}')", (now - 200, now + 100, now + 110))
+        stopbook.step(db, now + 120)
+        s = stopbook.summary(db)
+    assert s["stop"]["saved"] == 1 and s["hold"]["full_losses"] == 1 and s["stop"]["net"] > s["hold"]["net"]
+
+
+def test_wild_market_does_not_trigger_the_stop(tmp_path, monkeypatch):
+    from prophet import stopbook
+    store, trader = setup(tmp_path, mode="OFF", follows="selective")
+    now = time.time()
+    market(store, now, side="UP", bid=.60, ask=.62)
+    run(trader, now)
+    monkeypatch.setattr(stopbook, "_regime", lambda db, now: "WILD")
+    store.put("book", dict(slug="m1", bids=[dict(price=.25, quantity=50)], asks=[dict(price=.27, quantity=50)], timestamp=now + 5))
+    with store.connect() as db:
+        stopbook.step(db, now)
+        stopbook.step(db, now + 5)
+        assert db.execute("SELECT status FROM stop_trades WHERE rule='stop_30'").fetchone()[0] == "OPEN"
+
+
+def test_paths_count_only_trades_made_with_live_prices(tmp_path):
+    from prophet import paths
+    store, trader = setup(tmp_path, mode="OFF")
+    now = time.time()
+    with store.connect() as db:
+        from prophet import selective50
+        selective50.initialize(db)
+        for i in range(40):                                          # 40 old (stale-price) winners
+            db.execute("INSERT INTO selective50_trades(slug,time,end,side,quantity,cost,status,pnl,details) VALUES (?,?,?,?,5,2.9,'SETTLED',?,'{}')",
+                       (f"h{i}", now - 9000 + i, now - 8000 + i, "UP", .5))
+        assert paths.record(db, "selective")["status"] == "PROVEN"
+    store.put("fresh_since", now - 100)                               # 2.6.16 started: old trades no longer count
+    with store.connect() as db:
+        r = paths.record(db, "selective")
+    assert r["trades"] == 0 and r["status"].startswith("LEARNING")

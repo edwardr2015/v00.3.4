@@ -418,6 +418,24 @@ STATE_WORDS = {"FILLED": "PLAYING", "SETTLED": "PLAYED", "SENDING": "SENDING ORD
                "NOT_FILLED": "TRIED, NOT FILLED", "PREVIEWED": "PREVIEW ONLY (no money)", "ERROR": "ORDER ERROR"}
 
 
+def fill_stats(db, limit=50):
+    """2.6.16: real orders priced from a fresh quote: how many filled, and how far the quoted price was from
+    what we were willing to pay (room) - to check whether 3c is enough."""
+    rows = db.execute("""SELECT state, side, limit_price, book, filled FROM live_orders WHERE mode='LIVE' AND book IS NOT NULL
+        AND state NOT LIKE 'SKIPPED%' ORDER BY time DESC LIMIT ?""", (limit,)).fetchall() \
+        if "book" in [r[1] for r in db.execute("PRAGMA table_info(live_orders)")] else []
+    tried = len(rows)
+    filled = sum(1 for r in rows if (r["filled"] or 0) > 0)
+    took = []
+    for r in rows:
+        try:
+            took.append(json.loads(r["book"]).get("took") or 0)
+        except (TypeError, ValueError):
+            pass
+    return dict(tried=tried, filled=filled, rate=(filled / tried) if tried else None,
+                quote_seconds=(sorted(took)[len(took) // 2] if took else None))
+
+
 def now_card(store, db, now=None):
     """2.6.11: one plain answer to 'is real money in this round, and what is it doing?'"""
     now = time.time() if now is None else now
@@ -450,6 +468,7 @@ def now_card(store, db, now=None):
                 pnl=l["pnl"], trades=l["trades"], wins=l["wins"], losses=l["losses"],
                 account=(store.get("live_start", None) or {}).get("seen"),
                 cooling_minutes=round(cool / 60) if cool else 0, breakdown=balance_breakdown(store, db),
+                fills=fill_stats(db),
                 brakes=f"$3 a trade · stops at -${DAILY_LOSS_LIMIT:.0f} a day · {COOL_OFF // 60}-min pause after {LOSS_STREAK} losses in a row")
 
 
@@ -517,6 +536,8 @@ class LiveTrader:
                 from . import simbook
                 db.execute("SAVEPOINT simbook")
                 simbook.step(db, self.store, now)      # background sim book: what real money would do
+                from . import stopbook
+                stopbook.step(db, now)                 # 2.6.16: hold vs stop-below-30c on the same entries
                 db.execute("RELEASE simbook")
             except Exception:  # noqa: BLE001 - the sim book must never stop the real trader
                 db.execute("ROLLBACK TO simbook")

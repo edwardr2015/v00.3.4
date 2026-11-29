@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "871602c6116dd616833a499477c08cdc6e84f9135a6866736f48e2d4d120b75b",
-  "bytes": 38353
+  "sha256": "1362cdff619bfbf31d3f88f2dd948ddcf68e0da27169b147867d20249058efa3",
+  "bytes": 38951
  },
  {
   "path": "Start Prophet.command",
@@ -81,8 +81,8 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "4633af6052f21091a91cdb179f6ae62b7a4d9c30d5fcadc402325653d116c679",
-  "bytes": 56394
+  "sha256": "dd69215c2a84c2622d513bc8974337f1ac4613deb4b234cf3fbcc6ec66454442",
+  "bytes": 56557
  },
  {
   "path": "prophet/audit.py",
@@ -116,8 +116,8 @@
  },
  {
   "path": "prophet/command.py",
-  "sha256": "3ada4a889b99d4fac494b85c4c04b6d6deceea8d2b39ff668fade4de06fa6f94",
-  "bytes": 6964
+  "sha256": "fe5f0fdee471118d97b1f728719fd340467c3d95267cd3d972566010d1b7eb4e",
+  "bytes": 7199
  },
  {
   "path": "prophet/competition.py",
@@ -216,8 +216,8 @@
  },
  {
   "path": "prophet/live.py",
-  "sha256": "a0812b3227e8498e77b659fe599f91e5398d70353b2061bc2de3c3fc10dc6a73",
-  "bytes": 40994
+  "sha256": "760f46d52865173ff47412c8903e026388602bc9ad5e58c94f06024cfe9bf079",
+  "bytes": 42119
  },
  {
   "path": "prophet/livescreen.py",
@@ -251,8 +251,8 @@
  },
  {
   "path": "prophet/paths.py",
-  "sha256": "ea3acdad80aa7bc3c0be03cbbfa029ca9e3260f996308da968593c224716f413",
-  "bytes": 6189
+  "sha256": "08a924e2acb13dab18ba893ef757349067f73cd17c51cb350fc4fdbb95172467",
+  "bytes": 6680
  },
  {
   "path": "prophet/pattern_odds.py",
@@ -281,7 +281,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "8ab3d53d34290a0755e1b383b192bb10dd04031d7b8c89c705bd0598b5b1c819",
+  "sha256": "79a843071e8a3e9cc113d8800a63b40a9ac92be81f924d1cbae48c7c2bdfb92e",
   "bytes": 8896
  },
  {
@@ -371,13 +371,13 @@
  },
  {
   "path": "prophet/static/home.html",
-  "sha256": "40f1065301a8140d7bbc6b0a28f7918a6caba51a193dc58801e105b23c2e7249",
-  "bytes": 20750
+  "sha256": "10a098cc1bfedec82d480f4340660754de186562fcdc2f6a68c1b6bac695eec6",
+  "bytes": 21269
  },
  {
   "path": "prophet/static/home.js",
-  "sha256": "4fce72eac55815582cd4dbc14ae2de08cfc5d9ea251a7f96a1232427218135fd",
-  "bytes": 6507
+  "sha256": "606f68d1bf19bc75a2ebfe20ccbb73b50adbfeb1c9fd2c7b9f4bf9c89de66d34",
+  "bytes": 7482
  },
  {
   "path": "prophet/static/index.html",
@@ -450,6 +450,11 @@
   "bytes": 2356
  },
  {
+  "path": "prophet/stopbook.py",
+  "sha256": "66d7224ee0111158d3fe3ba652f450869551f12e4290406cedc734eada34f29a",
+  "bytes": 5646
+ },
+ {
   "path": "prophet/store.py",
   "sha256": "da6796ebab1b7dfd057060c6d1369d5afac2f04eeb2d73ccae2b39f19467c3a3",
   "bytes": 5019
@@ -511,7 +516,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "fe2d29d916de168c028921c3151f962b06d5874fdb8595697b73f0641947aa20",
+  "sha256": "1ab507425b0932562b79480de4f5115d18edead852ed13fde5bb18a08b586dd9",
   "bytes": 898
  },
  {
@@ -536,8 +541,8 @@
  },
  {
   "path": "scripts/build_home.py",
-  "sha256": "a4d3a0e00de444247e3b8ada617ccba8ae06462e7180a3f2c21dbb13ac2f21d1",
-  "bytes": 7641
+  "sha256": "bec96f85021f8852d911b85be432e607467af2398edebfde349640314d1f1162",
+  "bytes": 8160
  },
  {
   "path": "scripts/compact.py",
@@ -551,8 +556,8 @@
  },
  {
   "path": "scripts/fulltest.js",
-  "sha256": "4531f5ec3a4f8bbc3f5632006552d764127d0f8bf9cef53e21c4c71582506c4e",
-  "bytes": 6449
+  "sha256": "c105bee970bd904acf108407d85ab1b0826042e50ad9e3221c9e8764f546d26f",
+  "bytes": 6580
  },
  {
   "path": "scripts/install_macos_service.py",
@@ -696,8 +701,8 @@
  },
  {
   "path": "tests/test_fastfav.py",
-  "sha256": "cbe5653b6cddd16187fd2437dd65efcc7687cb43e6c847f5409750ef05ac02ce",
-  "bytes": 18842
+  "sha256": "19dbd37cddbe7b28e029594b0a50e0bfe65b1ec223fedeff2b4ef69166cb6234",
+  "bytes": 18889
  },
  {
   "path": "tests/test_history.py",
@@ -721,8 +726,8 @@
  },
  {
   "path": "tests/test_live.py",
-  "sha256": "ecb706da91bc1e21b65a14ada50655d3dba59f9f5fe3594d6f1c0d6153bd44af",
-  "bytes": 25079
+  "sha256": "74a82bb483472897dd529b0cfd6dda8a8777a9be43b32d8b7849d2d33f6474fe",
+  "bytes": 28089
  },
  {
   "path": "tests/test_model_paper.py",

@@ -1,1 +1,1 @@
-{"build": 44, "file": "ai-btc-prophet-2.6.15.zip", "sha256": "368e849ece0f578e3e3f94b6d6585301ca7c58f34ead9ff21003c6987fa5f8ea", "notes": "2.6.15: real money switch on the page (OFF / PREVIEW / Go LIVE on the Mac), two clean sections, live status line, fits phones, every button tested"}
+{"build": 45, "file": "ai-btc-prophet-2.6.16.zip", "sha256": "3f714ce8ea9919e9c933555dbb651c207ec0ba8af4abc78990632eef87d5b360", "notes": "2.6.16: AUTO counts only live-price trades, stop-loss test (hold vs sell below 30c), real fill rate"}

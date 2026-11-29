@@ -91,6 +91,8 @@ def create_app(db_path=None, collect=True, auth_required=True):
         )
         logging.getLogger("httpx").setLevel(logging.WARNING)
         store.event("INFO", "Read-only research service started")
+        if store.get("fresh_since", None) is None:      # 2.6.16: judge paths only on live-price trades from now
+            store.put("fresh_since", time.time())
         if collect:
             await runtime.start()
         try:
@@ -126,7 +128,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.15", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.16", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper

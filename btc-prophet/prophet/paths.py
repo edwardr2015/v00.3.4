@@ -51,10 +51,21 @@ def rows(db, key):
     return db.execute(p["sql"]).fetchall()
 
 
+def fresh_since(db):
+    """2.6.16: paper results before Polymarket's cached-book fix used prices up to 20 s old; AUTO and the
+    PROVEN labels count only trades from this moment (set when 2.6.16 first starts)."""
+    try:
+        row = db.execute("SELECT payload FROM state WHERE key='fresh_since'").fetchone()
+        return float(row[0]) if row else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def record(db, key):
     """Live paper record of one path, judged the same way for all."""
     data = rows(db, key)
-    done = [r for r in data if r[6] is not None and r[4]]
+    since = fresh_since(db)
+    done = [r for r in data if r[6] is not None and r[4] and (since is None or (r[3] or 0) >= since)]
     done.sort(key=lambda r: r[3] or 0)
     returns = [r[6] / r[4] for r in done]
     recent = returns[-WINDOW:]

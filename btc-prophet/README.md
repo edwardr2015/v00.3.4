@@ -126,6 +126,12 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.16
+- AUTO and the PROVEN labels count only trades made with live (uncached) prices, from 2.6.16's first start. Older paper results used prices up to 20 s old and looked better than reality.
+- Stop-loss test (paper, Research section): two copies of exactly what real money would do, bought at the live price: one holds, one sells below 30c (calm/normal markets only). Shows which made more, losses avoided and winners sold too early.
+- Real-money fill rate since fresh quotes, and how long the quote took, shown under Real trades.
+- Browser test: 39 of 39 checks pass (scripts/fulltest.js).
+
 ## 2.6.15
 - Real money switch on the page: Real money OFF · PREVIEW · Go LIVE. Go LIVE asks to confirm and only works on the Mac running the bot; OFF works anywhere (phone too).
 - Two sections only: Trading (real money, the switch, this round) and Research (paths, caution, flags, bot and updates, paper accounts collapsed).

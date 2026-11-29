@@ -7,6 +7,7 @@ from . import audit, live, paths, playbook
 
 REVERT = [
     "AUTO follows the best PROVEN path: 30+ live paper trades and profit per $1 above zero after a safety margin.",
+    "Since 2.6.16 only trades made with live (uncached) prices count; older results used prices up to 20 s old.",
     "Every new round it re-checks. If the path stops qualifying it is dropped at once and the next proven path takes over; if none qualifies the bot sits out.",
     "An open real position is closed early only when the paper path it copied sells (reversal or danger exit); otherwise it is held to the result.",
     "Brakes stop all real trading: $3 per trade, one position at a time, 40 trades a day, -$10 a day, cash under $3, any order error (never retried).",
@@ -93,15 +94,17 @@ def snapshot(store, db, now=None):
         following = {"selective": "Pinned: Selective rule", "adaptive": "Pinned: Adaptive account"}[follows]
         if live.faded(db, follows):
             following += " (paused: losing over its last 50 trades → AUTO)"
-    from . import simbook
+    from . import simbook, stopbook
     sim = simbook.ledger(db, now)
+    stop_test = stopbook.summary(db)
+    since = paths.fresh_since(db)
     snap = livescreen.snapshot(store, db, now)
     stats = playbook.stats(db)
     rules = [dict(r, live=stats.get(r["id"])) for r in playbook.RULES]
     return dict(
         locked=bool(store.get("emergency", False)) or store.get("mode", "OFF") != "SIMULATE",
         cap=live.BANKROLL_CAP, faded=bool(follows in ("selective", "adaptive") and live.faded(db, follows)),
-        sim=sim, now=now, version=__import__("prophet.remote", fromlist=["x"]).RELEASE_NAME,
+        stop_test=stop_test, fresh_since=since, sim=sim, now=now, version=__import__("prophet.remote", fromlist=["x"]).RELEASE_NAME,
         paper_mode=store.get("mode", "OFF"), live_mode=live.mode(store), follows=follows, following=following,
         chosen=chosen and chosen["key"], ledger=ledger, paths=board, checklist=checklist(store, db, board),
         flags=flags, totals=report["totals"], revert=REVERT, rules_set=RULES_SET, models=models(store),
