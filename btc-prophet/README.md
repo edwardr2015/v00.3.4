@@ -126,6 +126,13 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.15
+- Real money switch on the page: Real money OFF · PREVIEW · Go LIVE. Go LIVE asks to confirm and only works on the Mac running the bot; OFF works anywhere (phone too).
+- Two sections only: Trading (real money, the switch, this round) and Research (paths, caution, flags, bot and updates, paper accounts collapsed).
+- The status line is built from live facts (version, paper running or paused, real money mode); no more stale "Press Resume".
+- Fits a phone screen with no sideways scrolling.
+- Tested button by button in a real browser on a copy of the data: 38 of 38 checks pass (every switch, pause/resume, AUTO/Pin, Stop, updates, sound, reports, sections filled, no page or server errors). The test is scripts/fulltest.js.
+
 ## 2.6.14
 - Same as 2.6.13, plus a fix: two page scripts clashed on the one page, so Paths, the master sheet and Flags stayed empty. Each script now runs in its own scope.
 

@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "4a831cb6b62802b0170656e5fcf60f23db582fed772cd3d5389498c5cf8ede5e",
-  "bytes": 37614
+  "sha256": "871602c6116dd616833a499477c08cdc6e84f9135a6866736f48e2d4d120b75b",
+  "bytes": 38353
  },
  {
   "path": "Start Prophet.command",
@@ -81,7 +81,7 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "341b609e207ebadef6295b4167566d1386764a54ea2394f898ae947ffca35aac",
+  "sha256": "4633af6052f21091a91cdb179f6ae62b7a4d9c30d5fcadc402325653d116c679",
   "bytes": 56394
  },
  {
@@ -116,8 +116,8 @@
  },
  {
   "path": "prophet/command.py",
-  "sha256": "92f2108814228fcce8ebb4a3a588255ccd85b1e38e3c734ef70d9a617aeba05e",
-  "bytes": 6976
+  "sha256": "3ada4a889b99d4fac494b85c4c04b6d6deceea8d2b39ff668fade4de06fa6f94",
+  "bytes": 6964
  },
  {
   "path": "prophet/competition.py",
@@ -281,7 +281,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "5c34f0d8ade71fae50e1b1910187b84649d58661d167423e3cf0194c7880af14",
+  "sha256": "8ab3d53d34290a0755e1b383b192bb10dd04031d7b8c89c705bd0598b5b1c819",
   "bytes": 8896
  },
  {
@@ -371,13 +371,13 @@
  },
  {
   "path": "prophet/static/home.html",
-  "sha256": "56ed2a21e56453c0cedaf04c523c97663dc4b16cb29544bb85aff66587d04588",
-  "bytes": 19988
+  "sha256": "40f1065301a8140d7bbc6b0a28f7918a6caba51a193dc58801e105b23c2e7249",
+  "bytes": 20750
  },
  {
   "path": "prophet/static/home.js",
-  "sha256": "70682b756f9a227d2972cf6b1083193d37d5f665f79c423cba43232cac6828e9",
-  "bytes": 4567
+  "sha256": "4fce72eac55815582cd4dbc14ae2de08cfc5d9ea251a7f96a1232427218135fd",
+  "bytes": 6507
  },
  {
   "path": "prophet/static/index.html",
@@ -511,7 +511,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "9db37153b300f9a876b389949851fe7539d4a7adf3ded57f81bec9f1519858f4",
+  "sha256": "fe2d29d916de168c028921c3151f962b06d5874fdb8595697b73f0641947aa20",
   "bytes": 898
  },
  {
@@ -535,6 +535,11 @@
   "bytes": 22350
  },
  {
+  "path": "scripts/build_home.py",
+  "sha256": "a4d3a0e00de444247e3b8ada617ccba8ae06462e7180a3f2c21dbb13ac2f21d1",
+  "bytes": 7641
+ },
+ {
   "path": "scripts/compact.py",
   "sha256": "b4ae910c9ca72c86666f7033481d3d7b1a4e9c8ae8404ea704e85a82abed756f",
   "bytes": 6344
@@ -543,6 +548,11 @@
   "path": "scripts/fetch_depth_sample.py",
   "sha256": "83e0d282d1c49abd62eb806b6dcf8626cb24f3230f9514dedfdc69837e988e4d",
   "bytes": 2013
+ },
+ {
+  "path": "scripts/fulltest.js",
+  "sha256": "4531f5ec3a4f8bbc3f5632006552d764127d0f8bf9cef53e21c4c71582506c4e",
+  "bytes": 6449
  },
  {
   "path": "scripts/install_macos_service.py",

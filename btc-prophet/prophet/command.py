@@ -55,7 +55,7 @@ def checklist(store, db, board):
         ("Polymarket API key saved", l["keys"], "Terminal: python3 scripts/setup_live.py"),
         ("Test order done (DOWN price checked)", bool(l["convention"]), "Terminal: python3 scripts/live_test.py"),
         ("A path is PROVEN on paper", bool(proven), "Needs data: 30+ live paper trades with profit above the safety margin"),
-        ("Real trading switched LIVE", l["mode"] == "LIVE", "Phone page or dashboard: Real money → Live (after the steps above)"),
+        ("Real trading switched LIVE", l["mode"] == "LIVE", "On the Mac: Controls → Go LIVE (after the steps above)"),
     ]
     return [dict(item=a, ok=bool(b), how=c) for a, b, c in items]
 

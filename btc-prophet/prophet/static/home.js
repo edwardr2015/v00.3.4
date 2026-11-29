@@ -45,10 +45,39 @@ $('r-stop').onclick=async()=>{
 };
 const say=t=>{$('c-msg').textContent=t;};
 async function act(path,done){try{const d=await api(path,'POST');say(done||d.message||'Done.');}catch(e){say(e.message);}}
-$('c-pause').onclick=()=>act('/api/control/pause','Paper paused. Open positions settle as normal.');
-$('c-resume').onclick=()=>act('/api/control/resume','Paper resumed.');
+$('c-pause').onclick=async()=>{await act('/api/control/pause','Paper paused. Open positions settle as normal.');setTimeout(status,800);};
+$('c-resume').onclick=async()=>{await act('/api/control/resume','Paper resumed.');setTimeout(status,800);};
 $('c-check').onclick=async()=>{say('Checking GitHub…');try{const u=await api('/api/remote/check','POST');say(u.message||'Checked.');}catch(e){say(e.message);}};
 $('c-install').onclick=()=>{if(confirm('Back up the database, install the update and restart?'))act('/api/remote/install','Installing. The page comes back after the restart.');};
-(async()=>{try{const u=await api('/api/remote/status');say(`Running ${u.release} (build ${u.build}). ${u.message||''}`);}catch(e){}})();
+async function status(){
+  // 2.6.14b: built from live facts, not the last update message (which could say "Press Resume" long after)
+  try{
+    const [u,st,now]=await Promise.all([api('/api/remote/status'),api('/api/state'),api('/api/live/now')]);
+    const paper=st.emergency?'safety lock on':st.mode==='SIMULATE'?'running':st.mode==='OFF'?'paused':st.mode;
+    const realWords={OFF:'OFF',PREVIEW:'PREVIEW (no money)',LIVE:'LIVE'};
+    say(`Running ${u.release} (build ${u.build}) · Paper trading ${paper} · Real money ${realWords[now.mode]||now.mode}`+
+        (u.pending?` · Update ${u.pending.build} ready to install`:''));
+    const b=$('c-live-mode');b.textContent=realWords[now.mode]||now.mode;
+    b.className='hm-badge '+(now.mode==='LIVE'?'play':now.mode==='PREVIEW'?'skip':'off');
+    $('c-live').disabled=now.mode==='LIVE';$('c-off').disabled=now.mode==='OFF';$('c-preview').disabled=now.mode==='PREVIEW';
+  }catch(e){}
+}
+const onMac=['127.0.0.1','localhost','[::1]','::1'].includes(location.hostname);
+if(!onMac){$('c-live').title='Only works on the Mac running the bot';}
+async function setLive(mode,extra){
+  const headers={'X-Prophet-Control':'local-dashboard',...(extra||{})};
+  const r=await fetch('/api/live/mode/'+mode,{method:'POST',credentials:'same-origin',headers});
+  const d=await r.json().catch(()=>({}));
+  $('c-live-msg').textContent=r.ok?`Real money is now ${d.mode}.`:(d.detail||('Error '+r.status));
+  status();real();
+}
+$('c-off').onclick=()=>setLive('off');
+$('c-preview').onclick=()=>setLive('preview');
+$('c-live').onclick=()=>{
+  if(!onMac){$('c-live-msg').textContent='Going LIVE only works on the Mac running the bot. Open http://127.0.0.1:8000 there.';return;}
+  if(!confirm('Turn on REAL-MONEY trading?\n\n$3 per trade, at most $50 of your account, stops at -$10 a day. It follows: '+($('r-follow').textContent||'AUTO')+'\n\nPress OK only if you mean it.'))return;
+  setLive('live',{'X-Prophet-Confirm':'real-money'});
+};
+status();setInterval(status,10000);
 real();setInterval(real,5000);
 })();

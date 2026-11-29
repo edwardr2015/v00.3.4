@@ -77,7 +77,9 @@ body.stream .ls-hide{display:none}
 .ls-win{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;font-size:72px;font-weight:900;color:var(--gold);text-shadow:0 0 30px #e8b45a88}
 @media(max-width:1000px){.ls-top{grid-template-columns:repeat(2,1fr)}.ls-main,.ls-bottom{grid-template-columns:1fr}}
 
-/* 2.6.12b one page */
+/* 2.6.15 one page: two sections, never wider than the screen */
+.hm{grid-template-columns:minmax(0,1fr)}.hm>*{min-width:0}
+.hm-sub{margin:6px 0 0;font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
 .hm-h{margin:18px 0 0;font-size:13px;letter-spacing:3px;color:var(--gold);text-transform:uppercase}
 .hm .ls-main,.hm .ls-bottom,.hm .ls-read{padding:0}
 .hm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
@@ -92,19 +94,19 @@ body.stream .ls-hide{display:none}
 .hm-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hm-nav{display:flex;gap:6px;flex-wrap:wrap}.hm-nav a{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 details.hm-paper>summary{cursor:pointer;font-size:13px;letter-spacing:3px;color:var(--gold);text-transform:uppercase;padding:6px 0}
-@media(max-width:640px){.hm-card strong{font-size:22px}.hm .ls-bottom{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.hm-card strong{font-size:22px}.hm .ls-bottom,.hm .ls-main{grid-template-columns:minmax(0,1fr)}.hm .ls-card{min-width:0}.hm .ls-decision{font-size:34px}}
 </style>
-<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.13"></script>
-<script defer src="/static/command.js?v=2.6.13"></script><script defer src="/static/home.js?v=2.6.13"></script></head>
+<script defer src="/static/winsound.js?v=2.6.0"></script><script defer src="/static/livescreen.js?v=2.6.15"></script>
+<script defer src="/static/command.js?v=2.6.15"></script><script defer src="/static/home.js?v=2.6.15"></script></head>
 <body class="cc">
 <div class="cc-top"><div class="cc-brand">₿ BTC <b>PROPHET</b><small id="cc-version">—</small></div>
-  <nav class="hm-nav"><a href="#real">Real money</a><a href="#round">This round</a><a href="#paths">Paths</a><a href="#caution">Caution</a><a href="#controls">Controls</a><a href="#paper">Paper</a></nav></div>
+  <nav class="hm-nav"><a href="#real">Trading</a><a href="#research">Research</a></nav></div>
 <div class="cc-wrap hm">
   <div class="cc-card" id="cc-lock" hidden style="border-color:#7a5a12;background:#2a2110"><h2 style="color:#ffc04d">Paper trading is not running</h2>
     <p class="sub" id="cc-lock-msg">Old safety shutdowns may be holding it. Clearing them keeps all balances and history and does not touch real money.</p>
     <button class="button primary" id="cc-clear">Clear old safety lock and resume paper</button></div>
 
-  <h2 class="hm-h" id="real">Real money</h2>
+  <h2 class="hm-h" id="real">Trading</h2>
   <div class="hm-card hm-round"><div><span>This round · real money</span><div class="hm-badge off" id="r-status">…</div></div>
     <div style="flex:1;min-width:200px"><b id="r-detail">—</b><small id="r-follow"></small></div>
     <button class="hm-stop" id="r-stop" hidden>■ Stop real money</button></div>
@@ -118,7 +120,13 @@ details.hm-paper>summary{cursor:pointer;font-size:13px;letter-spacing:3px;color:
   <div class="cc-card"><h2>Real trades</h2><div class="cc-scroll"><table class="cc-table"><thead><tr><th>Time</th><th>Side</th><th>Result</th><th class="num">Price</th><th class="num">Profit</th></tr></thead><tbody id="r-trades"></tbody></table></div>
     <p class="sub" id="r-missed" style="margin-top:8px"></p></div>
 
-  <h2 class="hm-h" id="round">This round</h2>
+  <div class="cc-card"><h2>Real money switch</h2>
+    <div class="hm-controls"><span class="hm-badge off" id="c-live-mode">…</span>
+      <button class="button" id="c-off">Real money OFF</button>
+      <button class="button" id="c-preview">PREVIEW (checks orders, sends none)</button>
+      <button class="button primary" id="c-live">Go LIVE (real money)</button></div>
+    <p class="sub" id="c-live-msg" style="margin-top:8px">Going LIVE only works on the Mac running the bot (not from the phone). Turning it OFF works anywhere.</p></div>
+  <h3 class="hm-sub" id="round">This round</h3>
   <div class="ls-main">
   <div class="ls-card"><h3>Live Bitcoin vs price to beat · this round</h3><canvas id="ls-chart"></canvas></div>
   <div class="ls-card"><h3>Market mood · volatility</h3><div class="ls-vol"><b id="v-level">—</b><div><strong id="v-move">—</strong><small id="v-note">Waiting for 2 minutes of live prices</small></div></div></div>
@@ -145,7 +153,8 @@ details.hm-paper>summary{cursor:pointer;font-size:13px;letter-spacing:3px;color:
 </div>
 
 
-  <h2 class="hm-h" id="paths">Paths · who is in charge</h2>
+  <h2 class="hm-h" id="research">Research</h2>
+  <h3 class="hm-sub" id="paths">Paths · who is in charge</h3>
   <div class="cc-card"><h2>Logic paths · which one is in charge</h2>
     <p class="sub">Every strategy trades on paper every round. Ranked by proof, then by profit after a safety margin. The green row is what real money follows in AUTO. "At $3" is what it would have made or lost with $3 per trade; "Share" is its slice of all paper profit (attribution index).</p>
     <div class="cc-scroll"><table class="cc-table cc-paths"><thead><tr><th>Path</th><th>Status</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Per $1</th><th class="num">95% range</th><th class="num">At $3</th><th>Share</th><th class="num">Streak</th></tr></thead><tbody id="t-paths"></tbody></table></div>
@@ -172,7 +181,7 @@ details.hm-paper>summary{cursor:pointer;font-size:13px;letter-spacing:3px;color:
   <div class="cc-card"><h2>What is running</h2><div class="cc-scroll"><table class="cc-table"><tbody id="t-models"></tbody></table></div></div>
 
 
-  <h2 class="hm-h" id="controls">Controls</h2>
+  <h3 class="hm-sub" id="controls">Bot and updates</h3>
   <div class="cc-card"><div class="hm-controls">
     <button class="button" id="c-pause">Pause paper</button><button class="button" id="c-resume">Resume paper</button>
     <button class="button" id="c-check">Check for update</button><button class="button" id="c-install">Install update</button>
