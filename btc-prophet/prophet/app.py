@@ -126,7 +126,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.10", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.11", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper
@@ -626,6 +626,13 @@ def create_app(db_path=None, collect=True, auth_required=True):
         from . import live
         return live.status(store)
 
+    @app.get("/api/live/now")
+    def live_now():
+        """2.6.11: is real money playing or skipping this round (read only)."""
+        from . import live
+        with store.connect() as db:
+            return live.now_card(store, db)
+
     @app.post("/api/live/mode/{value}")
     def live_mode(value: str, request: Request):
         """Real-money switch. Only from this computer; LIVE needs the confirmation header."""
@@ -635,8 +642,9 @@ def create_app(db_path=None, collect=True, auth_required=True):
             local = ip_address(client).is_loopback
         except ValueError:
             local = client == "testclient"
-        if not local:
-            raise HTTPException(403, "The real-money switch only works on the Mac running the bot.")
+        if not local and value.lower() != "off":
+            # 2.6.11: STOPPING real money works from the phone too; turning it on stays Mac-only.
+            raise HTTPException(403, "Turning real money on only works on the Mac running the bot.")
         if value.lower() == "live" and request.headers.get("x-prophet-confirm") != "real-money":
             raise HTTPException(428, "Add the header X-Prophet-Confirm: real-money to turn on real trading.")
         try:

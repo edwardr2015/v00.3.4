@@ -101,7 +101,7 @@ def test_live_buys_once_with_3_dollar_cap_and_correct_intent(tmp_path):
     run(trader, now + 1)                                           # second pass: no duplicate order
     sent = trader.client.orders.sent
     assert len(sent) == 1 and sent[0]["intent"] == "ORDER_INTENT_BUY_SHORT"
-    assert sent[0]["tif"] == "TIME_IN_FORCE_IMMEDIATE_OR_CANCEL" and sent[0]["price"]["value"] == "0.46"
+    assert sent[0]["tif"] == "TIME_IN_FORCE_IMMEDIATE_OR_CANCEL" and sent[0]["price"]["value"] == "0.48"   # 2.6.11: up to 3c over the 45c ask
     assert sent[0]["quantity"] * .46 <= 3
     with store.connect() as db:
         r = db.execute("SELECT * FROM live_orders").fetchone()
@@ -353,3 +353,98 @@ def test_reconcile_corrects_old_not_filled_records(tmp_path):
         r = db.execute("SELECT * FROM live_orders WHERE slug='old'").fetchone()
         ev = [e["kind"] for e in db.execute("SELECT kind FROM live_events")]
     assert r["state"] == "FILLED" and r["filled"] == 5 and abs(r["cost"] - 2.75) < 1e-9 and "RECONCILED" in ev
+
+
+# ---------------- 2.6.11 ----------------
+
+def test_down_fill_reported_in_up_terms_is_recorded_at_the_real_down_price(tmp_path):
+    store, trader = setup(tmp_path)
+    (tmp_path / "live-convention.json").write_text(json.dumps(dict(short_price="up")))
+    now = time.time()
+    market(store, now, side="DOWN", bid=.33, ask=.35)              # DOWN costs 1-.33 = 67c
+    run(trader, now)
+    sent = trader.client.orders.sent[0]
+    assert sent["intent"] == "ORDER_INTENT_BUY_SHORT" and sent["price"]["value"] == "0.30"   # 70c DOWN, written as UP 30c
+    with store.connect() as db:
+        r = db.execute("SELECT * FROM live_orders").fetchone()
+    assert abs(r["avg_price"] - .70) < 1e-9 and abs(r["cost"] - r["filled"] * .70) < 1e-9   # not 30c
+
+
+def test_old_down_records_are_corrected_once(tmp_path):
+    store, _ = setup(tmp_path)
+    with store.connect() as db:
+        live.initialize(db)
+        db.execute("""INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,filled,avg_price,cost,fees,outcome,pnl)
+            VALUES ('d1',1,'LIVE','DOWN',.68,4.26,?, 'SETTLED',300,4.26,.33,1.4058,.1,'DOWN',2.7542)""",
+                   (json.dumps(dict(price=dict(value="0.32"))),))
+        assert live.fix_down_records(db, "up") == ["d1"]
+        assert live.fix_down_records(db, "up") == []              # never twice
+        r = db.execute("SELECT * FROM live_orders").fetchone()
+        assert abs(r["avg_price"] - .67) < 1e-9 and abs(r["cost"] - 4.26 * .67) < 1e-9
+        assert abs(r["pnl"] - (4.26 - 4.26 * .67 - .1)) < 1e-6
+
+
+def test_losing_streak_pause_survives_switching_live_off_and_on(tmp_path):
+    store, trader = setup(tmp_path)
+    now = time.time()
+    with store.connect() as db:
+        live.initialize(db)
+        for i in range(3):
+            db.execute("""INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,filled,cost,fees,pnl)
+                VALUES (?,?, 'LIVE','UP',.5,6,'{}','SETTLED',?,6,3,0,-3)""", (f"L{i}", now - 900 + i * 300, now - 600 + i * 300))
+    live.set_mode(store, "OFF", "test")
+    (tmp_path / "live-mode").write_text("LIVE")                   # owner switches it back on
+    market(store, now, slug="m9")
+    run(trader, now)
+    assert trader.client.orders.sent == []
+    with store.connect() as db:
+        assert "COOLING_OFF_AFTER_3_LOSSES" in db.execute("SELECT state FROM live_orders WHERE slug='m9'").fetchone()[0]
+        assert live.cooling_off(db, now + 3600) == 0               # pause ends after an hour
+
+
+def test_now_card_says_playing_or_skipping_and_stop_works_from_anywhere(tmp_path):
+    store, trader = setup(tmp_path)
+    app = create_app(store.path, collect=False, auth_required=False)
+    c = TestClient(app)
+    now = time.time()
+    store.put("market", dict(slug="m1"))
+    market(store, now)
+    run(trader, now)
+    card = c.get("/api/live/now").json()
+    assert card["mode"] == "LIVE" and card["status"] == "PLAYING" and "UP" in card["detail"]
+    store.put("market", dict(slug="m2"))
+    assert c.get("/api/live/now").json()["status"] == "WAITING"
+    r = c.post("/api/live/mode/off", headers=H)
+    assert r.status_code == 200 and live.mode(store) == "OFF"
+    assert c.get("/api/live/now").json()["status"] == "OFF"
+    page = c.get("/command").text
+    assert "realnow.js" in page
+
+
+def test_balance_breakdown_adds_up_to_the_polymarket_balance(tmp_path):
+    store, _ = setup(tmp_path)
+    store.put("live_start", dict(time=1000, balance=123.47, seen=147.02))
+    acts = [dict(type="ACTIVITY_TYPE_REFERRAL_BONUS", accountBalanceChange=dict(status="ACCOUNT_BALANCE_CHANGE_STATUS_COMPLETED",
+                 amount=dict(value="20"), updateTime="2026-11-29T13:50:12Z")),
+            dict(type="ACTIVITY_TYPE_ACCOUNT_DEPOSIT", accountBalanceChange=dict(status="ACCOUNT_BALANCE_CHANGE_STATUS_PENDING",
+                 amount=dict(value="100"), updateTime="2026-11-29T13:50:12Z"))]
+    store.put("live_cash_moves", dict(total=live.cash_moves(acts, 1000), checked=1))
+    with store.connect() as db:
+        live.initialize(db)
+        b = live.balance_breakdown(store, db)
+    assert b["deposits_bonuses"] == 20                               # pending deposit not counted
+    assert abs(b["start"] + b["bot"] - b["bot_open"] + b["deposits_bonuses"] + b["other"] - b["now"]) < 1e-9
+
+
+def test_main_model_trust_learns_from_its_own_trades(tmp_path):
+    import sqlite3
+    from prophet import unified
+    db = sqlite3.connect(":memory:"); db.row_factory = sqlite3.Row
+    db.executescript("""CREATE TABLE unified_trades(slug,time,side,up,details);
+        CREATE TABLE unified_rounds(slug,end); CREATE TABLE verified_markets(slug,end,outcome,verified_at);""")
+    for i in range(100):                                             # model says 70%, market 50%, wins 55%
+        db.execute("INSERT INTO unified_trades VALUES (?,?,?,?,?)", (f"s{i}", i, "UP", .7, json.dumps(dict(midpoint=.5))))
+        db.execute("INSERT INTO unified_rounds VALUES (?,?)", (f"s{i}", 10 + i))
+        db.execute("INSERT INTO verified_markets VALUES (?,?,?,?)", (f"s{i}", 10 + i, "UP" if i % 20 < 11 else "DOWN", 10 + i))
+    k, n = unified.trust(db, 10_000)
+    assert n == 100 and abs(k - .25) < .01                           # 50% + .25*(70-50) = 55%

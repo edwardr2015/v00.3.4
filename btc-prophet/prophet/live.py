@@ -33,8 +33,10 @@ log = logging.getLogger(__name__)
 
 BANKROLL, STAKE, MAX_PRICE = 50.0, 3.0, .90
 MAX_TRADES_PER_DAY, DAILY_LOSS_LIMIT = 40, 10.0
+LOSS_STREAK, COOL_OFF = 3, 3600   # 2.6.11: after 3 real losses in a row, sit out for an hour
 MIN_SECONDS_LEFT, MAX_BOOK_AGE = 30, 3.0
 FEE_RATE = .11
+EXTRA_CENTS = 3          # 2.6.11: most a buy may pay above the quoted ask (still never above 90c)
 
 
 def folder(store):
@@ -215,7 +217,9 @@ def plan(db, store_book, slug, side, now, end):
         return None, "TOO_LATE"
     up_bid, up_ask = book["bids"][0]["price"], book["asks"][0]["price"]
     price = up_ask if side == "UP" else round(1 - up_bid, 4)
-    limit = round(min(MAX_PRICE, price + .01), 2)          # at most one tick worse than the quote
+    # 2.6.11: up to EXTRA_CENTS above the quote. With 1c, about 9 in 10 real orders missed because
+    # the ask moved before the order arrived; the followed path earns ~+26c per $1 on paper.
+    limit = round(min(MAX_PRICE, price + EXTRA_CENTS / 100), 2)
     if price > MAX_PRICE:
         return None, "PRICE_ABOVE_90C"
     qty = math.floor(STAKE / (limit * (1 + FEE_RATE * (1 - limit))) * 100) / 100
@@ -282,6 +286,17 @@ def _power(balances):
 CONFIRM_WAIT = 1.5
 
 
+def side_fill(side, filled, avg, short_convention):
+    """2.6.11: Polymarket quotes every price in UP (long) terms when short_convention is 'up', DOWN
+    fills included. Return the price really paid per DOWN share and the real cost. (2.6.10 and
+    earlier stored the UP-terms price, so DOWN trades looked cheaper and the brakes counted too little.)"""
+    if not filled or avg is None:
+        return avg, (filled or 0.0) * (avg or 0.0)
+    if side == "DOWN" and short_convention == "up":
+        avg = 1 - avg
+    return avg, filled * avg
+
+
 def confirm_fill(client, response, wait=None):
     """2.6.9b: the create-order reply can arrive before the fill is reported. Ask Polymarket for the order
     itself and trust its filled quantity, average price and fees (falling back to the reply)."""
@@ -301,6 +316,138 @@ def confirm_fill(client, response, wait=None):
         f = _num(f.get("value") if isinstance(f, dict) else f) or fees
         return q, a, q * (a or 0), f
     return filled, avg, cost, fees
+
+
+def fix_down_records(db, short_convention, now=None):
+    """2.6.11, once per order: correct DOWN fills that 2.6.10 and earlier stored at the UP-terms price.
+
+    A record is in UP terms when its average price sits next to the price that was SENT (1 - limit)
+    rather than next to the DOWN limit. Cost and settled P&L are recomputed the same way _settle does.
+    Ambiguous cases (limit near 50c) are left alone. Returns the slugs corrected."""
+    if short_convention != "up":
+        return []
+    now = time.time() if now is None else now
+    fixed = []
+    for r in db.execute("""SELECT * FROM live_orders WHERE mode='LIVE' AND side='DOWN' AND filled>0
+            AND avg_price IS NOT NULL""").fetchall():
+        try:
+            sent = float(json.loads(r["request"])["price"]["value"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        limit, avg = r["limit_price"], r["avg_price"]
+        if abs(sent - limit) < .04 or abs(avg - sent) >= abs(avg - limit):
+            continue
+        avg = 1 - avg
+        cost = r["filled"] * avg
+        pnl = r["pnl"]
+        if pnl is not None and r["outcome"]:
+            held = r["filled"] - (r["exit_filled"] or 0)
+            payout = held if r["side"] == r["outcome"] else 0.0
+            pnl = round(payout + (r["exit_proceeds"] or 0) - (r["exit_fees"] or 0) - cost - (r["fees"] or 0), 6)
+        db.execute("UPDATE live_orders SET avg_price=?, cost=?, pnl=? WHERE slug=?", (avg, cost, pnl, r["slug"]))
+        db.execute("INSERT INTO live_events(time,kind,detail) VALUES (?,?,?)", (now, "CORRECTED",
+                   f"{r['slug']}: DOWN price {avg:.2f} (was stored as {1 - avg:.2f}); cost ${cost:.2f}"))
+        fixed.append(r["slug"])
+    return fixed
+
+
+MOVES_REFRESH, MOVES_PAGES = 600, 5
+_MOVE_SIGN = {"ACTIVITY_TYPE_ACCOUNT_DEPOSIT": 1, "ACTIVITY_TYPE_REFERRAL_BONUS": 1, "ACTIVITY_TYPE_ACCOUNT_WITHDRAWAL": -1}
+
+
+def _activity_time(a):
+    for path in (("accountBalanceChange", "updateTime"), ("trade", "aggressorExecution", "transactTime"),
+                 ("trade", "createTime"), ("positionResolution", "beforePosition", "updateTime")):
+        x = a
+        for p in path:
+            x = x.get(p) if isinstance(x, dict) else None
+        if x:
+            try:
+                return dt.datetime.fromisoformat(str(x)[:19]).replace(tzinfo=dt.timezone.utc).timestamp()
+            except ValueError:
+                return None
+    return None
+
+
+def cash_moves(activities, since):
+    """Deposits, bonuses and withdrawals completed since `since` (from Polymarket activities)."""
+    total = 0.0
+    for a in activities:
+        sign = _MOVE_SIGN.get(a.get("type"))
+        ch = a.get("accountBalanceChange") or {}
+        t = _activity_time(a)
+        if sign and t is not None and t >= since and ch.get("status", "").endswith("COMPLETED"):
+            total += sign * (_num(ch.get("amount")) or 0.0)
+    return total
+
+
+def balance_breakdown(store, db):
+    """2.6.11: make real-money P&L add up to the Polymarket balance.
+
+    balance now - balance at go-live = bot settled P&L - bot money in open trades
+                                       + deposits/bonuses - withdrawals + everything else
+    'Everything else' is what the bot did not do: your own trades on the account, test trades and
+    positions not yet settled. Shown so the numbers always reconcile."""
+    start = store.get("live_start", None) or {}
+    if start.get("balance") is None or start.get("seen") is None:
+        return None
+    l = ledger(db)
+    open_cost = l["bankroll"] + l["pnl"] - l["cash"]
+    moves = (store.get("live_cash_moves", None) or {}).get("total", 0.0)
+    change = start["seen"] - start["balance"]
+    other = change - l["pnl"] + open_cost - moves
+    return dict(start=start["balance"], now=start["seen"], change=change, bot=l["pnl"], bot_open=open_cost,
+                deposits_bonuses=moves, other=other,
+                checked=(store.get("live_cash_moves", None) or {}).get("checked"))
+
+
+def cooling_off(db, now):
+    """2.6.11 brake: seconds left in the 1-hour pause after LOSS_STREAK real losses in a row (else 0)."""
+    rows = db.execute("""SELECT pnl, end FROM live_orders WHERE mode='LIVE' AND pnl IS NOT NULL
+        ORDER BY end DESC LIMIT ?""", (LOSS_STREAK,)).fetchall()
+    if len(rows) < LOSS_STREAK or any(r["pnl"] > 0 for r in rows):
+        return 0
+    left = rows[0]["end"] + COOL_OFF - now
+    return max(0, left)
+
+
+STATE_WORDS = {"FILLED": "PLAYING", "SETTLED": "PLAYED", "SENDING": "SENDING ORDER", "SENT": "SENDING ORDER",
+               "NOT_FILLED": "TRIED, NOT FILLED", "PREVIEWED": "PREVIEW ONLY (no money)", "ERROR": "ORDER ERROR"}
+
+
+def now_card(store, db, now=None):
+    """2.6.11: one plain answer to 'is real money in this round, and what is it doing?'"""
+    now = time.time() if now is None else now
+    initialize(db)
+    m = mode(store)
+    market = db.execute("SELECT payload FROM state WHERE key='market'").fetchone()
+    slug = json.loads(market[0]).get("slug") if market else None
+    row = db.execute("SELECT * FROM live_orders WHERE slug=?", (slug,)).fetchone() if slug else None
+    l = ledger(db, now)
+    key = _followed_key(store, db)
+    if m == "OFF":
+        status, detail = "OFF", "Real money is switched off. Paper keeps learning."
+    elif row is None:
+        status = "WAITING"
+        detail = "No proven path to follow: sitting out" if key is None else \
+            f"Waiting for {key.replace('_', ' ')} to pick a side this round"
+    elif row["state"].startswith("SKIPPED:"):
+        status = "SKIPPING"
+        detail = "Skipped: " + row["state"][8:].replace("_", " ").replace("/", ", ").lower()
+    else:
+        status = STATE_WORDS.get(row["state"], row["state"])
+        price = row["avg_price"] or row["limit_price"]
+        detail = f"{row['side']} · {row['filled'] or 0:g} shares · {price * 100:.0f}¢" if row["filled"] else \
+            f"{row['side']} up to {row['limit_price'] * 100:.0f}¢"
+        if row["pnl"] is not None:
+            detail += f" · {'won' if row['pnl'] > 0 else 'lost'} ${abs(row['pnl']):.2f}"
+    cool = cooling_off(db, now)
+    return dict(mode=m, status=status, detail=detail, round=slug, follows=follows(store), path=key,
+                cash=l["cash"], today_pnl=l["today_pnl"], today_trades=l["today_trades"],
+                pnl=l["pnl"], trades=l["trades"], wins=l["wins"], losses=l["losses"],
+                account=(store.get("live_start", None) or {}).get("seen"),
+                cooling_minutes=round(cool / 60) if cool else 0, breakdown=balance_breakdown(store, db),
+                brakes=f"$3 a trade · stops at -${DAILY_LOSS_LIMIT:.0f} a day · 1-hour pause after {LOSS_STREAK} losses in a row")
 
 
 class LiveTrader:
@@ -394,6 +541,9 @@ class LiveTrader:
                 reasons.append("DAILY_TRADE_LIMIT")
             if l["today_pnl"] <= -DAILY_LOSS_LIMIT:
                 reasons.append("DAILY_LOSS_LIMIT")
+            cooling = cooling_off(db, now)
+            if cooling:
+                reasons.append("COOLING_OFF_AFTER_3_LOSSES")
             order, why = plan(db, book, new["slug"], new["side"], now, new["end"])
             if why:
                 reasons.append(why)
@@ -443,6 +593,8 @@ class LiveTrader:
                 self._event("PREVIEW_ERROR", f"{new['slug']}: {type(exc).__name__}: {str(exc)[:200]}")
             return
         filled, avg, cost, fees = confirmed if state == "SENT" else (0.0, None, 0.0, 0.0)
+        if filled:
+            avg, cost = side_fill(order["side"], filled, avg, convention(self.store) or "down")
         with self.store.connect() as db:
             db.execute("UPDATE live_orders SET state=?, response=?, filled=?, avg_price=?, cost=?, fees=? WHERE slug=?",
                        ("FILLED" if filled else state if state == "PREVIEWED" else "NOT_FILLED", json.dumps(response)[:4000],
@@ -467,6 +619,7 @@ class LiveTrader:
                 if q > 0:
                     a = o.get("avgPx")
                     a = _num(a.get("value") if isinstance(a, dict) else a)
+                    a, _ = side_fill(r["side"], q, a, convention(self.store) or "down")
                     f = o.get("commissionNotionalTotalCollected")
                     f = _num(f.get("value") if isinstance(f, dict) else f) or 0.0
                     db.execute("UPDATE live_orders SET state='FILLED', filled=?, avg_price=?, cost=?, fees=?, checked=? WHERE slug=?",
@@ -475,6 +628,7 @@ class LiveTrader:
                                (now, "RECONCILED", f"{r['slug']}: Polymarket says {q:g} shares filled at {a}; record corrected"))
                 else:
                     db.execute("UPDATE live_orders SET checked=? WHERE slug=?", (now, r["slug"]))
+        await self._refresh_moves(now)
         start = self.store.get("live_start", None)
         if start is not None and now - (start.get("seen_at") or 0) >= 60:
             try:
@@ -483,6 +637,26 @@ class LiveTrader:
                 self.store.put("live_start", start)
             except Exception:  # noqa: BLE001
                 pass
+
+    async def _refresh_moves(self, now):
+        """Deposits/bonuses since go-live, read from Polymarket at most every 10 minutes (read only)."""
+        start = self.store.get("live_start", None)
+        known = self.store.get("live_cash_moves", None) or {}
+        if start is None or now - (known.get("checked") or 0) < MOVES_REFRESH:
+            return
+        items, cursor = [], None
+        try:
+            for _ in range(MOVES_PAGES):
+                page = await asyncio.to_thread(self._client().portfolio.activities, {"cursor": cursor} if cursor else None)
+                items += page.get("activities", [])
+                cursor = page.get("nextCursor")
+                oldest = min((t for t in map(_activity_time, items) if t), default=now)
+                if page.get("eof") or not cursor or oldest < start["time"]:
+                    break
+        except Exception:  # noqa: BLE001 - try again in 10 minutes; never affects trading
+            self.store.put("live_cash_moves", dict(known, checked=now))
+            return
+        self.store.put("live_cash_moves", dict(total=cash_moves(items, start["time"] - 60), checked=now))
 
     async def _exit(self, order, book):
         """Reversal exit: sell the shares we own, once. Never retried."""
@@ -503,6 +677,8 @@ class LiveTrader:
             self._stop(f"exit order error on {order['slug']}: {type(exc).__name__}. Not retried. The position may still be open.")
             return
         sold, avg, proceeds, fees = await asyncio.to_thread(confirm_fill, self._client(), response)
+        if sold:
+            avg, proceeds = side_fill(order["side"], sold, avg, convention(self.store) or "down")
         with self.store.connect() as db:
             db.execute("""UPDATE live_orders SET exit_state=?, exit_response=?, exit_filled=?, exit_proceeds=?, exit_fees=?
                 WHERE slug=?""", ("SOLD" if sold >= order["filled"] - 1e-9 else "PARTIAL" if sold else "NOT_FILLED",
@@ -518,6 +694,12 @@ class LiveTrader:
                        (r["verified"], round(pnl, 6), r["slug"]))
 
     async def run(self):
+        try:
+            with self.store.connect() as db:
+                initialize(db)
+                fix_down_records(db, convention(self.store))
+        except Exception:  # noqa: BLE001 - a record fix must never stop trading safety
+            log.warning("DOWN record correction skipped", exc_info=True)
         while True:
             try:
                 await self.step()

@@ -121,6 +121,47 @@ def calibrate(db, slug, model, raw_up, midpoint, now, minute=None):
     return (adjusted_side if side else 1-adjusted_side), weight, "first_forecast"
 
 
+TRUST_TRADES, TRUST_MIN, TRUST_REFRESH = 200, 60, 300
+_TRUST = {}
+
+
+def trust(db, now):
+    """2.6.11: how much the main model's view should count beyond the market price, learned from its
+    own last TRUST_TRADES settled trades (0 = just the market price, 1 = the model as is).
+
+    Report 24: on its last 400 trades the model said 66% win chance, the market said 51% and it won
+    50-56%. Picking trades where the model disagrees with the price selects its over-estimates, so
+    bucket calibration alone was not enough. Fit k in p = market + k*(model - market) by least
+    squares on settled trades (model value BEFORE this shrink, so the fit is not circular), clipped
+    to 0..1. Fewer than TRUST_MIN settled trades: no change (k = 1). Refreshed every 5 minutes."""
+    where = db.execute("PRAGMA database_list").fetchone()[2]
+    hit = _TRUST.get(where)
+    if hit and 0 <= now - hit["at"] < TRUST_REFRESH:
+        return hit["k"], hit["n"]
+    rows = db.execute("""SELECT t.side,t.up,t.details,v.outcome FROM unified_trades t
+        JOIN unified_rounds r ON r.slug=t.slug JOIN verified_markets v ON v.slug=t.slug AND v.end=r.end
+        WHERE v.end<=? AND v.verified_at<=? ORDER BY t.time DESC LIMIT ?""", (now, now, TRUST_TRADES)).fetchall()
+    num = den = 0.0
+    n = 0
+    for r in rows:
+        try:
+            d = json.loads(r["details"] or "{}")
+        except ValueError:
+            continue
+        m, p = d.get("midpoint"), d.get("calibrated_up", r["up"])
+        if m is None or p is None:
+            continue
+        if r["side"] == "DOWN":
+            m, p = 1 - m, 1 - p
+        y = 1.0 if r["side"] == r["outcome"] else 0.0
+        num += (y - m) * (p - m)
+        den += (p - m) ** 2
+        n += 1
+    k = 1.0 if n < TRUST_MIN or den <= 0 else min(1.0, max(0.0, num / den))
+    _TRUST[where] = dict(at=now, k=k, n=n)
+    return k, n
+
+
 def candidate(book, side, stake, probability, terms, low, high, edge, *, stressed=False):
     costs = dict(terms)
     if stressed:
@@ -252,7 +293,11 @@ def observe(db, slug, now, mode, model, raw_up, reason, details, book, terms, co
         midpoint = (book["bids"][0]["price"]+book["asks"][0]["price"])/2
         minute = min(4, max(0, int((now-start)//60)))
         up, labels, source = calibrate(db,slug,model,raw_up,midpoint,now,minute)
-        audit.update(calibration_labels=labels, calibration_source=source, midpoint=midpoint)
+        calibrated = up
+        k, trust_n = trust(db, now)
+        up = min(.99, max(.01, midpoint + k * (up - midpoint)))
+        audit.update(calibration_labels=labels, calibration_source=source, midpoint=midpoint,
+                     calibrated_up=calibrated, trust=k, trust_trades=trust_n)
         db.execute("INSERT OR IGNORE INTO unified_forecasts VALUES (?,?,?,?,?)", (slug,model,now,raw_up,up))
         db.execute("INSERT OR IGNORE INTO unified_minute_forecasts VALUES (?,?,?,?,?)",
                    (slug,model,minute,now,raw_up))
