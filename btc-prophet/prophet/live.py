@@ -37,6 +37,7 @@ LOSS_STREAK, COOL_OFF = 3, 3600   # 2.6.11: after 3 real losses in a row, sit ou
 MIN_SECONDS_LEFT, MAX_BOOK_AGE = 30, 3.0
 FEE_RATE = .11
 EXTRA_CENTS = 3          # 2.6.11: most a buy may pay above the quoted ask (still never above 90c)
+FRESH_MAX_AGE = 2.0      # 2.6.12: a real order is priced from a quote fetched right before it; skip if that took > 2 s
 
 
 def folder(store):
@@ -175,6 +176,8 @@ def initialize(db):
         db.execute("ALTER TABLE live_orders ADD COLUMN path TEXT")
     if "checked" not in cols:
         db.execute("ALTER TABLE live_orders ADD COLUMN checked REAL")
+    if "book" not in cols:
+        db.execute("ALTER TABLE live_orders ADD COLUMN book TEXT")   # 2.6.12: the fresh quote each order was priced from
 
 
 def _day(ts):
@@ -529,10 +532,12 @@ class LiveTrader:
                     break
             if not new:
                 return
+        fresh, fresh_why = await self._fresh_book(new["slug"], book, checked, now)
+        with self.store.connect() as db:
             l = ledger(db, now)
             reasons = []
-            if not checked or now - checked > MAX_BOOK_AGE:
-                reasons.append("STALE_BOOK")
+            if fresh_why:
+                reasons.append(fresh_why)
             if l["open"] and current == "LIVE":
                 reasons.append("POSITION_OPEN")
             if l["cash"] < STAKE + .2:
@@ -544,16 +549,18 @@ class LiveTrader:
             cooling = cooling_off(db, now)
             if cooling:
                 reasons.append("COOLING_OFF_AFTER_3_LOSSES")
-            order, why = plan(db, book, new["slug"], new["side"], now, new["end"])
+            order, why = plan(db, fresh, new["slug"], new["side"], now, new["end"])
             if why:
                 reasons.append(why)
             if reasons:
-                db.execute("INSERT OR IGNORE INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,path) "
-                           "VALUES (?,?,?,?,0,0,'{}',?,?,?)", (new["slug"], now, current, new["side"], "SKIPPED:" + "/".join(reasons), new["end"], key))
+                db.execute("INSERT OR IGNORE INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,path,book) "
+                           "VALUES (?,?,?,?,0,0,'{}',?,?,?,?)", (new["slug"], now, current, new["side"], "SKIPPED:" + "/".join(reasons),
+                                                                new["end"], key, json.dumps(fresh) if fresh else None))
                 return
             request = request_for(new["slug"], order, convention(self.store) or "down")
-            db.execute("INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,path) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                       (new["slug"], now, current, order["side"], order["limit"], order["quantity"], json.dumps(request), "SENDING", new["end"], key))
+            db.execute("INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,state,end,path,book) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                       (new["slug"], now, current, order["side"], order["limit"], order["quantity"], json.dumps(request), "SENDING",
+                        new["end"], key, json.dumps(fresh)))
         try:
             client = self._client()
             if current == "PREVIEW":
@@ -601,6 +608,37 @@ class LiveTrader:
                         filled, avg, cost, fees, new["slug"]))
             if state == "SENT" and cost + fees > STAKE * 1.1:
                 self._stop(f"fill cost ${cost + fees:.2f} above the $3 limit on {new['slug']}")
+
+    async def _fresh_book(self, slug, store_book, checked, now):
+        """2.6.12: the recorded order book can be ~30 s old, by which time Polymarket's price has moved more
+        than the 3c allowance. Ask Polymarket for the best bid/ask right before the order and price from that.
+        Returns (book, None) or (None, skip reason). The book is saved with the order so misses can be measured."""
+        try:
+            markets = getattr(self._client(), "markets", None)
+        except Exception:  # noqa: BLE001
+            markets = None
+        if markets is None or not hasattr(markets, "bbo"):
+            if not checked or now - checked > MAX_BOOK_AGE:      # no quote API (tests): recorded book if fresh
+                return None, "STALE_BOOK"
+            return store_book, None
+        t0 = time.time()
+        try:
+            data = await asyncio.to_thread(markets.bbo, slug)
+        except Exception:  # noqa: BLE001 - no fresh price, no order
+            return None, "NO_FRESH_PRICE"
+        took = time.time() - t0
+        if took > FRESH_MAX_AGE:
+            return None, "FRESH_PRICE_TOO_SLOW"
+        md = (data or {}).get("marketData", data or {})
+
+        def px(v):
+            v = v.get("value") if isinstance(v, dict) else v
+            return _num(v)
+        bid, ask = px(md.get("bestBid") or md.get("bid")), px(md.get("bestAsk") or md.get("ask"))
+        if bid is None or ask is None or not 0 < bid < ask < 1:
+            return None, "NO_FRESH_PRICE"
+        return dict(slug=slug, bids=[dict(price=bid, quantity=md.get("bidDepth"))], asks=[dict(price=ask, quantity=md.get("askDepth"))],
+                    fetched=round(time.time(), 3), took=round(took, 3), recorded_age=(round(now - checked, 1) if checked else None)), None
 
     async def _reconcile(self, now, limit=5):
         """Ask Polymarket about orders recorded NOT_FILLED (each once) and the real balance (once a minute)."""

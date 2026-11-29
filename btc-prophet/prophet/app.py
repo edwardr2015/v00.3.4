@@ -126,7 +126,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.11", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.12", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper
@@ -401,12 +401,29 @@ def create_app(db_path=None, collect=True, auth_required=True):
 
     @app.get("/")
     def index():
+        """2.6.12: one page with tabs (Real money first); the older pages live under /classic."""
+        return FileResponse(STATIC / "app.html")
+
+    @app.get("/classic")
+    def classic_dashboard():
         return FileResponse(STATIC / "index.html")
+
+    @app.get("/classic/command")
+    def classic_command():
+        return FileResponse(STATIC / "command.html")
+
+    @app.get("/classic/live")
+    def classic_live():
+        return FileResponse(STATIC / "livescreen.html")
+
+    @app.get("/classic/remote")
+    def classic_remote():
+        return FileResponse(STATIC / "remote.html")
 
     @app.get("/research-dashboard")
     def research_dashboard():
         from fastapi.responses import RedirectResponse
-        return RedirectResponse("/",status_code=307)
+        return RedirectResponse("/?tab=paper",status_code=307)
 
     @app.get("/api/competition")
     def model_competition():
@@ -509,7 +526,8 @@ def create_app(db_path=None, collect=True, auth_required=True):
 
     @app.get("/remote")
     def remote_page():
-        return FileResponse(STATIC / "remote.html")
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/?tab=settings", status_code=307)
 
     @app.get("/api/playbook")
     def playbook_view():
@@ -596,12 +614,16 @@ def create_app(db_path=None, collect=True, auth_required=True):
             return audit.run(db, states=referee.states)
 
     @app.get("/live")
-    def live_screen_page():
-        return FileResponse(STATIC / "livescreen.html")
+    def live_screen_page(request: Request):
+        if request.query_params.get("stream") == "1":          # streaming (OBS) keeps the full-screen page
+            return FileResponse(STATIC / "livescreen.html")
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/?tab=round", status_code=307)
 
     @app.get("/command")
     def command_page():
-        return FileResponse(STATIC / "command.html")
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/?tab=paths", status_code=307)
 
     @app.get("/api/command")
     def command_view():

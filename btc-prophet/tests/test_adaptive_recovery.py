@@ -92,8 +92,8 @@ def test_no_listed_market_is_refreshing_but_a_book_from_another_round_is_hidden(
     app = create_app(store.path,collect=False,auth_required=False)
     monkeypatch.setattr("time.time",lambda: now)
     with TestClient(app) as client:
-        assert "Nine-model paper leaderboard" in client.get("/").text
-        assert "toggle-paper" in client.get("/research-dashboard").text
+        assert "Nine-model paper leaderboard" in client.get("/classic").text
+        assert "toggle-paper" in client.get("/classic").text
         market = store.get("market")
         market["slug"] = "new-market-without-book"
         store.put("market",market)

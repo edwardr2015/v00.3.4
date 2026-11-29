@@ -334,3 +334,19 @@ def test_command_center_page_and_data(tmp_path):
         assert [x["item"] for x in s["checklist"]][-1] == "Real trading switched LIVE"
         assert len(s["playbook"]) >= 10 and s["revert"] and s["rules_set"] and s["models"]
         assert all(f["clears"] for f in s["flags"])
+
+
+def test_one_page_app_tabs_and_old_addresses_redirect(tmp_path):
+    from fastapi.testclient import TestClient
+    store = Store(str(tmp_path / "p.sqlite3"))
+    app = create_app(store.path, collect=False, auth_required=False)
+    with TestClient(app) as c:
+        home = c.get("/").text
+        assert "Real money" in home and "Paper research" in home and "onepage.js" in home
+        for old, tab in (("/command", "paths"), ("/live", "round"), ("/remote", "settings"), ("/research-dashboard", "paper")):
+            r = c.get(old, follow_redirects=False)
+            assert r.status_code == 307 and r.headers["location"] == "/?tab=" + tab
+        assert "lightweight-charts" in c.get("/classic").text           # the old dashboard still works inside its tab
+        assert c.get("/live?stream=1").status_code == 200 and "ls-chart" in c.get("/live?stream=1").text
+        for p in ("/classic/command", "/classic/live", "/classic/remote"):
+            assert c.get(p).status_code == 200

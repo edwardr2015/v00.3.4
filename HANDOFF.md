@@ -147,3 +147,8 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 ## 2.6.11 (build 40)
 - Owner's Mac session patch (commit above): side_fill/fix_down_records, EXTRA_CENTS=3, unified.trust (k fitted on last 200 trades), /api/live/now + realnow.js, live mode OFF allowed remotely, cooling_off after 3 losses, balance_breakdown with Polymarket activities (every 10 min).
 - Cloud: write_workbook wrapped (FULL_ROW_CAP 20k last rows/sheet, FULL_BUDGET 420 s, crash -> "Report Notes", file always saved). compact.py clears 22 retired research tables (only those read solely by switched-off modules). Facts from the Mac session: 57 live orders, 5 filled (Polymarket-confirmed); balance gap = two $20 referral bonuses + owner's own trades; real bot P&L ~ +$0.30.
+
+## 2.6.12 (build 41)
+- live._fresh_book: markets.bbo(slug) right before each real order (FRESH_MAX_AGE 2 s, else SKIPPED:FRESH_PRICE_TOO_SLOW / NO_FRESH_PRICE); plan() prices from it; saved in live_orders.book (with took, recorded_age). Clients without a quote API fall back to the recorded book only if fresh (tests).
+- One page: / = static/app.html + onepage.js (tabs real/round/paths/paper/settings; old pages in iframes at /classic, /classic/command, /classic/live, /classic/remote). /command,/live,/remote,/research-dashboard -> 307 /?tab=...; /live?stream=1 keeps the stream view. realnow.js in an iframe: no bar, links target _top.
+- Owner's Mac session found: 2.6.11's first order (DOWN 55c) expired; dashboard book "STALE · 27s old".

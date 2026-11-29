@@ -1,1 +1,1 @@
-{"build": 40, "file": "ai-btc-prophet-2.6.11.zip", "sha256": "e86a8c7b96344997dcaf1e6a4826f885646df09294e462765829c9061c753b95", "notes": "2.6.11: pay up to 3c to get filled, real DOWN costs, calmer main model, real-money bar + Stop on every page, 3-loss pause, full audit always finishes, compact clears retired research"}
+{"build": 41, "file": "ai-btc-prophet-2.6.12.zip", "sha256": "88a8db8ff34b05347603167d97f11365e4128f6a786d2a80df384ff52fa148cd", "notes": "2.6.12: one page with tabs (real money first), fresh Polymarket quote before every real order"}

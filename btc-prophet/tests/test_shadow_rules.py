@@ -128,7 +128,7 @@ def test_dashboard_and_report_show_shadow_accounts_and_every_model(tmp_path):
     assert {"Momentum", "XGBoost", "Model Vote", "Reference Gap + Market Agreement"} <= labels
     assert all(m["learning"] in ("Retrains every hour", "Adjusts its confidence", "Fixed rule, does not learn",
                                  "Learns from settled rounds") for m in overview["models"])
-    page = client.get("/").text
+    page = client.get("/classic").text
     assert 'id="models-card"' in page and 'id="shadow-card"' in page
 
 

@@ -1,6 +1,11 @@
 'use strict';
 // 2.6.11: one bar on every page that says what REAL money is doing this round, with a Stop button.
 (function(){
+  if(window.self!==window.top){                       // 2.6.12: shown inside a tab of the one-page app
+    const fix=()=>document.querySelectorAll('a[href^="/"]').forEach(a=>{a.target='_top';});
+    fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+    return;
+  }
   const css=`#realnow{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
     padding:10px 16px;background:#11161f;border-bottom:1px solid #2a3445;font:14px/1.3 -apple-system,system-ui,sans-serif;color:#dfe6f1}
     #realnow b{font-size:15px;letter-spacing:.02em}#realnow .rn-status{padding:3px 10px;border-radius:999px;font-weight:700;background:#273042}

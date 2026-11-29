@@ -126,6 +126,10 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.12
+- One page with tabs at http://127.0.0.1:8000 (and on the phone): Real money (default) · This round · Paths · Paper research · Settings. Real money shows only real figures: Polymarket cash, real profit today and since go-live, real trades won/lost, this round PLAYING/SKIPPING, and a Stop button. Paper accounts are in the Paper research tab. Old addresses (/command, /live, /remote) open the matching tab; /live?stream=1 still gives the full-screen stream view.
+- Fills: right before each real order the bot asks Polymarket for a fresh best bid/ask and prices the order from it (plus up to 3c); if that quote takes over 2 seconds or fails, it skips. The quote is saved with each order so misses can be measured.
+
 ## 2.6.11
 - Orders may pay up to 3c above the quoted price (was 1c; about 9 in 10 real orders missed). Still never above 90c.
 - DOWN fills are recorded at the real DOWN price (Polymarket reports them in UP terms); old records are corrected once at start-up.

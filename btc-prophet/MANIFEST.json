@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "832aed7b73441031ddaf7aa01d57a87168995cee9e8a2a330c010485f5c929de",
-  "bytes": 35675
+  "sha256": "7cb6c09ff283b94819194757bf306c4b632f239cb154c5583c5f7cd7977aa13d",
+  "bytes": 36403
  },
  {
   "path": "Start Prophet.command",
@@ -81,8 +81,8 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "75002856373c76b4bdeecc8d26bbc71eeadc8e89a5ebd940dfaad9f965c0da2f",
-  "bytes": 55469
+  "sha256": "076ccfef065225e345a6f74122ff0ea83987cbdaa085cbd638808ab36e424591",
+  "bytes": 56400
  },
  {
   "path": "prophet/audit.py",
@@ -216,8 +216,8 @@
  },
  {
   "path": "prophet/live.py",
-  "sha256": "ef89806c03bc147bab5c4b4da0f2294b055887d9f56b9840efa4b2e8bb6fc35f",
-  "bytes": 37394
+  "sha256": "2e60cb50df0867c01fd3d116c30aeac34878dc9714a74fb041302c03a1e39c57",
+  "bytes": 39674
  },
  {
   "path": "prophet/livescreen.py",
@@ -281,7 +281,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "808fed61ad0055c5fb4569bbed3aceaafb7941a507586b254472c62473234cf7",
+  "sha256": "4df386274f5f5d7b8b6644f64b9c525e51553e221724d9d9583a1029b7f7bf19",
   "bytes": 8896
  },
  {
@@ -340,13 +340,18 @@
   "bytes": 8365
  },
  {
+  "path": "prophet/static/app.html",
+  "sha256": "b77787064364fb2e7002f32363ea52235c877e9ec83a6ad5f456450237a0249b",
+  "bytes": 5280
+ },
+ {
   "path": "prophet/static/app.js",
   "sha256": "dc2991db10ccbd9c6a4f03efa35974022baa820baa176565f0f5bc878453ec95",
   "bytes": 37742
  },
  {
   "path": "prophet/static/command.html",
-  "sha256": "b3d67d67119e1a3b901005fd430f2f8fb630803bf1b9a4aa4a515a0b7cba8347",
+  "sha256": "6982052c38fdc5a1f7878c8d123fc09aa9f5d539633703187beee2a448f3c3f7",
   "bytes": 8960
  },
  {
@@ -371,12 +376,12 @@
  },
  {
   "path": "prophet/static/index.html",
-  "sha256": "5402266ad1fc615251f230cb33d51418f18f99decc2d5eb5e883113933c3eefd",
+  "sha256": "8bce6427f25d1952c33719fb5734eda4c7412c4547b241c2a55292b509edac2f",
   "bytes": 22198
  },
  {
   "path": "prophet/static/livescreen.html",
-  "sha256": "ec4dde1afe04cca3857d9c8bb99fb442c640d9c174830e56c638a9e2a39ed178",
+  "sha256": "daad367759e73e25ba23df9d1170b28f43084e48c0d5f8288390ad1237e52f3a",
   "bytes": 7501
  },
  {
@@ -395,13 +400,18 @@
   "bytes": 635
  },
  {
+  "path": "prophet/static/onepage.js",
+  "sha256": "69ad08a5f73b7c5fa40104b32535b7c1ffe02e1dbf8d754829685a42b9c210e2",
+  "bytes": 4614
+ },
+ {
   "path": "prophet/static/realnow.js",
-  "sha256": "206bd603182ffe6422342d9d95f163a1d1e373ecf42d4bdbe198e06fe18bd7af",
-  "bytes": 3325
+  "sha256": "a98d63e8791243356f0edb293ac60161be6414dd8fc7c75748231f0722e30468",
+  "bytes": 3627
  },
  {
   "path": "prophet/static/remote.html",
-  "sha256": "380a90e2da8558887aedaee9ded68be719f4246a7f89af1ac90588e470540cc5",
+  "sha256": "21d0985861fa65fd8e4d818b83b09e0e54e8984adc51727e08ad26ffba5463cd",
   "bytes": 5131
  },
  {
@@ -501,7 +511,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "7cd544b8e16b97933f0824d7cb718a303f9f83be15456c995782543fe4193d0b",
+  "sha256": "3e1d723e0bd0504d6fc190d8e4516a129536018c64d48c9c9bebb018d4996f1c",
   "bytes": 898
  },
  {
@@ -621,8 +631,8 @@
  },
  {
   "path": "tests/test_adaptive_recovery.py",
-  "sha256": "9d555afb33acc0628b69d0443809401ee59384d86ca068f9c82bbf841cc5550a",
-  "bytes": 5353
+  "sha256": "bc9b8546490a99935736ac0332adb8bbfc49580386f160a4b81adf90332fdd8d",
+  "bytes": 5349
  },
  {
   "path": "tests/test_autonomous.py",
@@ -676,8 +686,8 @@
  },
  {
   "path": "tests/test_fastfav.py",
-  "sha256": "9fd1c99aa438c17aa9d0f959a774cf80c237cee7b78ab1f32c09902381e2307d",
-  "bytes": 17706
+  "sha256": "616ff65fbfc2be8f9143445d61c8f823f57fdf36ff2c4456479ed8238e76ee9c",
+  "bytes": 18696
  },
  {
   "path": "tests/test_history.py",
@@ -701,8 +711,8 @@
  },
  {
   "path": "tests/test_live.py",
-  "sha256": "788d58dfdea76a4e9f8ec240ed0535d0123cc0c95b125598bc32dfde89dc7dff",
-  "bytes": 23295
+  "sha256": "b8beb488724cc4f18241331d0bb4ef7c10aa77f23534d1290ea2aef7bcca61c9",
+  "bytes": 25003
  },
  {
   "path": "tests/test_model_paper.py",
@@ -776,8 +786,8 @@
  },
  {
   "path": "tests/test_shadow_rules.py",
-  "sha256": "a928b32e10a52813745815baf7e9ca21d38c3577c86312f571f4d233bd298a7b",
-  "bytes": 7420
+  "sha256": "a27c86ec42894cb9bc40c680a0c99baf123b3f1054c5224945b1182a9a30aa2f",
+  "bytes": 7427
  },
  {
   "path": "tests/test_timing_update.py",
@@ -786,8 +796,8 @@
  },
  {
   "path": "tests/test_unified_release.py",
-  "sha256": "fec19c12edda8d2cc94ba2b25e33e31b09cd58d91468664b2a142c2614d09ec6",
-  "bytes": 9076
+  "sha256": "45c2baae78bebde781f8f9a421a1d91a6d4776773453b36db9115dec5e3374e4",
+  "bytes": 9093
  },
  {
   "path": "tests/test_unified_v321.py",

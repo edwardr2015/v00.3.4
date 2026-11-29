@@ -448,3 +448,44 @@ def test_main_model_trust_learns_from_its_own_trades(tmp_path):
         db.execute("INSERT INTO verified_markets VALUES (?,?,?,?)", (f"s{i}", 10 + i, "UP" if i % 20 < 11 else "DOWN", 10 + i))
     k, n = unified.trust(db, 10_000)
     assert n == 100 and abs(k - .25) < .01                           # 50% + .25*(70-50) = 55%
+
+
+# ---------------- 2.6.12 ----------------
+
+class FakeMarkets:
+    def __init__(self, bid, ask, slow=False, fail=False):
+        self.bid, self.ask, self.slow, self.fail = bid, ask, slow, fail
+
+    def bbo(self, slug):
+        if self.fail:
+            raise RuntimeError("down")
+        if self.slow:
+            time.sleep(live.FRESH_MAX_AGE + .1)
+        return dict(marketData=dict(marketSlug=slug, bestBid=dict(value=str(self.bid)), bestAsk=dict(value=str(self.ask)),
+                                    bidDepth=40, askDepth=60))
+
+
+def test_order_is_priced_from_a_fresh_quote_and_the_quote_is_saved(tmp_path):
+    store, trader = setup(tmp_path)
+    trader.client.markets = FakeMarkets(.60, .62)                  # the recorded book (55/57) is out of date
+    now = time.time()
+    market(store, now, side="UP", bid=.55, ask=.57)
+    run(trader, now)
+    sent = trader.client.orders.sent[0]
+    assert sent["price"]["value"] == "0.65"                        # fresh 62c ask + 3c, not 57c + 3c
+    with store.connect() as db:
+        b = json.loads(db.execute("SELECT book FROM live_orders").fetchone()[0])
+    assert b["asks"][0]["price"] == .62 and b["took"] < 2
+
+
+def test_no_order_when_the_fresh_quote_is_slow_or_missing(tmp_path):
+    for kind in ("slow", "fail"):
+        store, trader = setup(tmp_path / kind)
+        trader.client.markets = FakeMarkets(.60, .62, **{kind: True})
+        now = time.time()
+        market(store, now)
+        run(trader, now)
+        assert not trader.client.orders.sent
+        with store.connect() as db:
+            state = db.execute("SELECT state FROM live_orders").fetchone()[0]
+        assert ("TOO_SLOW" if kind == "slow" else "NO_FRESH_PRICE") in state
