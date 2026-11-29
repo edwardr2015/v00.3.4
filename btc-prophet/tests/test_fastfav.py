@@ -342,7 +342,7 @@ def test_one_page_app_tabs_and_old_addresses_redirect(tmp_path):
     app = create_app(store.path, collect=False, auth_required=False)
     with TestClient(app) as c:
         home = c.get("/").text
-        for part in ("Real money", "This round", "ls-chart", "t-paths", "Master sheet", "Flags", "Controls", "Paper research", "home.js"):
+        for part in ("Trading", "Research", "Real money switch", "This round", "ls-chart", "t-paths", "Master sheet", "Flags", "Bot and updates", "Paper research", "home.js", "c-live"):
             assert part in home                                           # one page, all sections
         for old, part in (("/command", "paths"), ("/live", "round"), ("/remote", "controls"), ("/research-dashboard", "paper")):
             r = c.get(old, follow_redirects=False)
