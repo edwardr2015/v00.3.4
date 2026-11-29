@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "262b712f0ca3a80d3dfb4afc40548acbad4cbcba0e6b3ffe38f045efa01cbde5",
-  "bytes": 34636
+  "sha256": "832aed7b73441031ddaf7aa01d57a87168995cee9e8a2a330c010485f5c929de",
+  "bytes": 35675
  },
  {
   "path": "Start Prophet.command",
@@ -81,8 +81,8 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "a6e568513aae675a1616a690059931967335d5d189cadc7b8955aec26ce7e0e6",
-  "bytes": 55106
+  "sha256": "75002856373c76b4bdeecc8d26bbc71eeadc8e89a5ebd940dfaad9f965c0da2f",
+  "bytes": 55469
  },
  {
   "path": "prophet/audit.py",
@@ -216,8 +216,8 @@
  },
  {
   "path": "prophet/live.py",
-  "sha256": "e10a6f1c3c267770abc346a1b82bd34276f84dfd786a2af33f8c61e833a05a13",
-  "bytes": 27850
+  "sha256": "ef89806c03bc147bab5c4b4da0f2294b055887d9f56b9840efa4b2e8bb6fc35f",
+  "bytes": 37394
  },
  {
   "path": "prophet/livescreen.py",
@@ -281,7 +281,7 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "e70faf36216a59497eff1bd54c9fb4e5b02dcf8d8fb5764c960125804a0abe63",
+  "sha256": "808fed61ad0055c5fb4569bbed3aceaafb7941a507586b254472c62473234cf7",
   "bytes": 8896
  },
  {
@@ -346,8 +346,8 @@
  },
  {
   "path": "prophet/static/command.html",
-  "sha256": "195c1ba3d93fbdd12e753fbf1bb5aea155741ee45fba2127a81f5866c85daf9e",
-  "bytes": 8903
+  "sha256": "b3d67d67119e1a3b901005fd430f2f8fb630803bf1b9a4aa4a515a0b7cba8347",
+  "bytes": 8960
  },
  {
   "path": "prophet/static/command.js",
@@ -371,13 +371,13 @@
  },
  {
   "path": "prophet/static/index.html",
-  "sha256": "f15c45e05c401c2c54695cacf79a714edeb8e7cef7ad3982c1ce001441e32e34",
-  "bytes": 22141
+  "sha256": "5402266ad1fc615251f230cb33d51418f18f99decc2d5eb5e883113933c3eefd",
+  "bytes": 22198
  },
  {
   "path": "prophet/static/livescreen.html",
-  "sha256": "2fa68eb20bb0d01eec95f5dba489b74c90e0a4ab7b1b630c5390604f7c03562e",
-  "bytes": 7444
+  "sha256": "ec4dde1afe04cca3857d9c8bb99fb442c640d9c174830e56c638a9e2a39ed178",
+  "bytes": 7501
  },
  {
   "path": "prophet/static/livescreen.js",
@@ -395,9 +395,14 @@
   "bytes": 635
  },
  {
+  "path": "prophet/static/realnow.js",
+  "sha256": "206bd603182ffe6422342d9d95f163a1d1e373ecf42d4bdbe198e06fe18bd7af",
+  "bytes": 3325
+ },
+ {
   "path": "prophet/static/remote.html",
-  "sha256": "94071864e2e1c547e1d02d1ce8b79ace4a77659e25abed2c070c0bae8717d0dc",
-  "bytes": 5074
+  "sha256": "380a90e2da8558887aedaee9ded68be719f4246a7f89af1ac90588e470540cc5",
+  "bytes": 5131
  },
  {
   "path": "prophet/static/remote.js",
@@ -461,8 +466,8 @@
  },
  {
   "path": "prophet/unified.py",
-  "sha256": "7ab21166849861c089ab726de2c1e589722184365e5ed88b9cffb3d67886e128",
-  "bytes": 28894
+  "sha256": "a9b0b0a78031954a6852c29107b2787fd6f7fc2b57013cd73f86e5569fd9066b",
+  "bytes": 30962
  },
  {
   "path": "prophet/updates.py",
@@ -476,8 +481,8 @@
  },
  {
   "path": "prophet/v2reporting.py",
-  "sha256": "640839c0cfe301f6927464d81c9f3fafb2758bb7c9a8934025b3a8e671d455e4",
-  "bytes": 98195
+  "sha256": "fcaab499d8b8126b267f7cec1b112b0c23cef63f335c5ea0f3edb1b676fe139e",
+  "bytes": 103921
  },
  {
   "path": "prophet/v2risk.py",
@@ -496,7 +501,7 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "55688ad48790dd26be1e51e0a129c04856006113b90e117781bae364596e3665",
+  "sha256": "7cd544b8e16b97933f0824d7cb718a303f9f83be15456c995782543fe4193d0b",
   "bytes": 898
  },
  {
@@ -521,8 +526,8 @@
  },
  {
   "path": "scripts/compact.py",
-  "sha256": "eb0e2c306a03c4aac3b9ef5e9c80ed8fd798534fbf93f8a46348c865ed88a66d",
-  "bytes": 4190
+  "sha256": "b4ae910c9ca72c86666f7033481d3d7b1a4e9c8ae8404ea704e85a82abed756f",
+  "bytes": 6344
  },
  {
   "path": "scripts/fetch_depth_sample.py",
@@ -636,8 +641,8 @@
  },
  {
   "path": "tests/test_compact.py",
-  "sha256": "6ee086156eed31da7ad61cdb97b94c05b9f7a4104c7952e6d9f51817793d0a19",
-  "bytes": 4473
+  "sha256": "152511542f8eac3d4643ff53fcde4e40803a3948b6c159617a2d68e2de0f6262",
+  "bytes": 5840
  },
  {
   "path": "tests/test_competition_repair.py",
@@ -696,8 +701,8 @@
  },
  {
   "path": "tests/test_live.py",
-  "sha256": "4a9cc5ae3af22d71d1621b463fdc262083168cd2a5c5b8d4aeb2fd86521035b7",
-  "bytes": 17990
+  "sha256": "788d58dfdea76a4e9f8ec240ed0535d0123cc0c95b125598bc32dfde89dc7dff",
+  "bytes": 23295
  },
  {
   "path": "tests/test_model_paper.py",

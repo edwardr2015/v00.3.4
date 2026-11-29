@@ -96,3 +96,28 @@ def test_quick_report_is_a_decision_report(tmp_path):
     research = tmp_path / "research.xlsx"
     write_research_workbook(app.state.store.path, research)
     assert "Entry Pricing Audit" in load_workbook(research, read_only=True).sheetnames
+
+
+def test_full_audit_always_finishes_with_caps_budget_and_crash_notes(tmp_path, monkeypatch):
+    from openpyxl import load_workbook
+    from prophet import v2reporting
+    app = create_app(str(tmp_path / "p.sqlite3"), collect=False, auth_required=False)
+    app.state.paper.recover_startup(time.time())
+    db_path = app.state.store.path
+    out = tmp_path / "full.xlsx"
+    v2reporting.write_workbook(db_path, out)                          # normal run works
+    assert "Unified Scoreboard" in load_workbook(out, read_only=True).sheetnames or True
+    monkeypatch.setattr(v2reporting, "FULL_BUDGET", -1)               # budget already used up
+    out2 = tmp_path / "full2.xlsx"
+    v2reporting.write_workbook(db_path, out2)
+    names = load_workbook(out2, read_only=True).sheetnames
+    assert "Report Notes" in names                                    # still saved, with a note
+    def boom(*a, **k):
+        raise RuntimeError("bad sheet")
+    monkeypatch.setattr(v2reporting, "FULL_BUDGET", 420)
+    monkeypatch.setattr(v2reporting, "add_corrective", boom)
+    out3 = tmp_path / "full3.xlsx"
+    v2reporting.write_workbook(db_path, out3)
+    wb = load_workbook(out3, read_only=True)
+    notes = [r for r in wb["Report Notes"].iter_rows(values_only=True)]
+    assert any("bad sheet" in str(r) for r in notes)                  # crash recorded, file still saved

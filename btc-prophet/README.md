@@ -126,6 +126,15 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.11
+- Orders may pay up to 3c above the quoted price (was 1c; about 9 in 10 real orders missed). Still never above 90c.
+- DOWN fills are recorded at the real DOWN price (Polymarket reports them in UP terms); old records are corrected once at start-up.
+- Main model trusts itself only as much as its own settled trades justify (it said 66%, won 56%): it now blends toward the market price.
+- Real-money bar on every page: PLAYING / SKIPPING / WAITING / OFF this round, today's and since-go-live results, the Polymarket balance broken down (bot, bonuses/deposits, your own trades), and a Stop button that also works from the phone.
+- Brake: a 1-hour pause after 3 real losses in a row (switching off and on does not reset it).
+- Full audit workbook always finishes: each sheet keeps its last 20,000 rows, sheets after 7 minutes are skipped with a note, and a sheet that fails is listed in "Report Notes" instead of breaking the file.
+- Compact tool also clears 22 retired research tables nothing reads any more (with a backup first).
+
 ## 2.6.10
 - Real fills are confirmed with Polymarket: after every buy or sell the bot asks Polymarket for the order itself (filled shares, average price, fees) instead of trusting the first reply, and reads the real account balance before and after. Older orders recorded "not filled" are re-checked once and corrected if they did fill. The real balance is refreshed every minute while LIVE.
 

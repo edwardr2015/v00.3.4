@@ -143,3 +143,7 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 ## 2.6.10 (build 39)
 - live.confirm_fill: after orders.create, orders.retrieve(id) -> cumQuantity/avgPx/commissionNotionalTotalCollected (CONFIRM_WAIT 1.5 s); used for buys and exits. Balance read before (power check) and after each buy (live_start.seen). _reconcile each LIVE step: up to 5 NOT_FILLED orders with an id re-checked once (live_orders.checked), corrected to FILLED with a RECONCILED event; balance refreshed every 60 s.
 - Why: owner's report 2026-11-29 13:39Z showed ~40 LIVE orders NOT_FILLED (all DOWN, most UP) while the account balance was higher than the bot's record; the test trade showed a reply with cumQuantity 0 although the position filled.
+
+## 2.6.11 (build 40)
+- Owner's Mac session patch (commit above): side_fill/fix_down_records, EXTRA_CENTS=3, unified.trust (k fitted on last 200 trades), /api/live/now + realnow.js, live mode OFF allowed remotely, cooling_off after 3 losses, balance_breakdown with Polymarket activities (every 10 min).
+- Cloud: write_workbook wrapped (FULL_ROW_CAP 20k last rows/sheet, FULL_BUDGET 420 s, crash -> "Report Notes", file always saved). compact.py clears 22 retired research tables (only those read solely by switched-off modules). Facts from the Mac session: 57 live orders, 5 filled (Polymarket-confirmed); balance gap = two $20 referral bonuses + owner's own trades; real bot P&L ~ +$0.30.
