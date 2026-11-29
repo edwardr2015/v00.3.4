@@ -40,11 +40,14 @@ details.cc-more summary{cursor:pointer;color:var(--muted);padding:8px 0;font-siz
   .cc-paths td,.cc-paths th{padding:6px 4px;font-size:13px}
   .cc-rules th:nth-child(3),.cc-rules td:nth-child(3),.cc-rules th:nth-child(5),.cc-rules td:nth-child(5){display:none}}
 </style>
-<script defer src="/static/command.js?v=2.6.7c"></script></head>
+<script defer src="/static/command.js?v=2.6.9"></script></head>
 <body class="cc">
 <div class="cc-top"><div class="cc-brand">₿ BTC <b>PROPHET</b> COMMAND CENTER<small id="cc-version">—</small></div>
   <div class="cc-links"><a class="button" href="/live">Live screen</a><a class="button" href="/remote">Phone page</a><a class="button" href="/">Dashboard</a></div></div>
 <div class="cc-wrap">
+  <div class="cc-card" id="cc-lock" hidden style="border-color:#7a5a12;background:#2a2110"><h2 style="color:#ffc04d">Paper trading is not running</h2>
+    <p class="sub" id="cc-lock-msg">Old safety shutdowns may be holding it. Clearing them keeps all balances and history and does not touch real money.</p>
+    <button class="button primary" id="cc-clear">Clear old safety lock and resume paper</button></div>
   <div class="cc-stats">
     <div class="cc-stat"><span>Real money</span><strong id="s-live">—</strong><small id="s-live-note">—</small></div>
     <div class="cc-stat"><span>Following</span><strong id="s-follow" style="font-size:17px">—</strong><small>Real money copies this path</small></div>

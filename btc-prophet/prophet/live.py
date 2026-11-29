@@ -69,6 +69,8 @@ def set_mode(store, value, reason):
 
 
 FOLLOWS = ("auto", "selective", "adaptive")
+BANKROLL_CAP = 50.0          # 2.6.8: at most $50 of the account is ever at risk (owner's plan)
+FADE_TRADES = 50             # 2.6.8: a pinned path whose last 50 paper trades lose money is paused
 
 
 def follows(store):
@@ -106,12 +108,21 @@ def _followed_key(store, db):
     """The paper path to copy now: a paths.py key, 'adaptive', or None (sit out)."""
     from . import paths
     f = follows(store)
-    if f == "selective":
-        return "selective"
-    if f == "adaptive":
-        return "adaptive"
+    if f in ("selective", "adaptive"):
+        if faded(db, f):
+            chosen = paths.choose(db)             # pinned path is losing lately: fall back to AUTO
+            return chosen["key"] if chosen else None
+        return f
     chosen = paths.choose(db)
     return chosen["key"] if chosen else None
+
+
+def faded(db, key):
+    """True when the pinned path's last FADE_TRADES settled paper trades lost money overall."""
+    rows = [r for r in _path_rows(db, key) if r[6] is not None and r[4]]
+    rows.sort(key=lambda r: r[3] or 0)
+    last = rows[-FADE_TRADES:]
+    return len(last) >= FADE_TRADES and sum(r[6] / r[4] for r in last) < 0
 
 
 def _path_rows(db, key):
@@ -178,7 +189,7 @@ def ledger(db, now=None):
     # daily brakes count the whole day, so switching LIVE off and on never resets them
     today = [r for r in db.execute("SELECT * FROM live_orders WHERE mode='LIVE' AND time>=?", (now - 86400,)).fetchall()
              if _day(r["time"]) == _day(now) and (r["filled"] or 0) > 0]
-    bankroll = start["balance"] if start and start.get("balance") is not None else BANKROLL
+    bankroll = min(BANKROLL_CAP, start["balance"]) if start and start.get("balance") is not None else BANKROLL
     streak = 0
     for r in reversed(settled):
         if r["pnl"] > 0:

@@ -1,1 +1,1 @@
-{"build": 36, "file": "ai-btc-prophet-2.6.7.zip", "sha256": "dd7a437cd857a0737385d217bed787ea14591a5dde00135b33c8f64b6ccf8869", "notes": "2.6.7: Command Center, AUTO path choice, sim book, real-balance go-live, master sheet, clean-up"}
+{"build": 38, "file": "ai-btc-prophet-2.6.9.zip", "sha256": "097342080da4f46610542d760a27cc09c90f4fa34bf1658065321f30ae7e9dac", "notes": "2.6.9: $50 cap, fade guard, built-in feed certificates, clear-lock button, clearer test trade"}

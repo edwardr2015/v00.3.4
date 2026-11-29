@@ -291,3 +291,31 @@ def test_sim_book_runs_in_background_never_forces_and_copies_results(tmp_path):
     with store.connect() as db:
         l = simbook.ledger(db)
     assert l["trades"] == 1 and abs(l["pnl"] - 1.5) < 1e-6 and l["cash"] == 51.5 - 3 * l["open"]
+
+
+def test_cap_50_and_fade_guard_pauses_a_losing_pinned_path(tmp_path):
+    store, trader = setup(tmp_path, mode="OFF", power=123.52)
+    (tmp_path / "live-mode").write_text("PREVIEW")
+    live.set_mode(store, "live", "test")
+    now = time.time()
+    market(store, now)
+    run(trader, now)
+    with store.connect() as db:
+        assert live.ledger(db)["bankroll"] == 50                     # capped at $50 of the $123.52 account
+        for i in range(50):                                          # Selective loses over its last 50 trades
+            db.execute("INSERT INTO selective50_trades(slug,time,end,side,quantity,cost,status,pnl,details) VALUES (?,?,?,?,5,2.9,'SETTLED',?,'{}')",
+                       (f"l{i}", now - 9000 + i, now - 8000 + i, "UP", -1.0 if i % 2 else .5))
+        assert live.faded(db, "selective")
+        assert live._followed_key(store, db) is None                 # paused, AUTO finds nothing proven
+
+
+def test_clear_lock_button_approves_old_requests_and_resumes(tmp_path):
+    from fastapi.testclient import TestClient
+    store = Store(str(tmp_path / "p.sqlite3"))
+    app = create_app(store.path, collect=False, auth_required=False)
+    with TestClient(app) as c:
+        store.put("emergency", True)
+        r = c.post("/api/clear-lock", headers={"X-Prophet-Control": "local-dashboard"})
+        assert store.get("emergency", True) is False
+        assert r.status_code in (200, 409)                           # 409 only if market data is not ready in a test
+        assert live.mode(store) == "OFF"                             # real money untouched

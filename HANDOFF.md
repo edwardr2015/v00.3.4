@@ -135,3 +135,7 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 - fastfav ADAPT_PRIOR={} (needs 30 live trades). fresh LIMIT_RETIRED. audit INFO status; stuck paper / stuck real checks. store.save_trades keeps 1 h; compact deletes raw trades.
 - Start Prophet.command opens /command. Click test (Playwright) all pages: no errors; every button works (dashboard index-shift artefact verified one by one).
 - Repo clean-up: old zips/docs/data/tests/tools removed from the branch tip (history keeps them). Repo name unchanged (owner chose), README titled MASTER BTC TRADE 5 MIN.
+
+## 2.6.9 (build 38)
+- live: BANKROLL_CAP 50 (bankroll = min(50, balance at go-live)); faded(db,key): pinned path with last 50 settled paper trades summing < 0 per $1 -> _followed_key falls back to AUTO. feeds: websockets ssl=certifi context. POST /api/clear-lock (approve PENDING intervention_requests, paper.review, clear emergency, SIMULATE); Command Center lock banner. live_test --buy: UP 25-75c only, DOWN-only test trying 'down' then 'up', saves the filled one.
+- Note: owner's iMac reported "2.6.8" before this was released (a local Claude session likely edited it); installing 2.6.9 replaces that local code. Owner's go-live 2026-11-29 ~06:10 UTC: LIVE, followed Selective, bankroll read $123.47 (pre-cap).

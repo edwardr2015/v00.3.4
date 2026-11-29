@@ -13,7 +13,8 @@ REVERT = [
     "You can pin real money to Selective or Adaptive, switch real trading OFF, or press Emergency stop at any time.",
 ]
 RULES_SET = [
-    "Real money starts at zero when switched LIVE and uses the actual Polymarket balance read at that moment.",
+    "Real money starts at zero when switched LIVE and uses the actual Polymarket balance read at that moment, capped at $50.",
+    "A pinned path (Selective or Adaptive) is paused automatically if its last 50 paper trades lost money; AUTO then decides.",
     "It trades only with that balance plus its own winnings. Money added later is never used; it can never re-up itself.",
     "$3 per trade, never above 90c, never in the last 30 s, never with a book older than 3 s.",
     "Paper accounts never place real orders. Only the live trader does, and only in LIVE mode.",
@@ -90,12 +91,16 @@ def snapshot(store, db, now=None):
         following = f"AUTO → {chosen['name']}" if chosen else "AUTO → sitting out (no path proven yet)"
     else:
         following = {"selective": "Pinned: Selective rule", "adaptive": "Pinned: Adaptive account"}[follows]
+        if live.faded(db, follows):
+            following += " (paused: losing over its last 50 trades → AUTO)"
     from . import simbook
     sim = simbook.ledger(db, now)
     snap = livescreen.snapshot(store, db, now)
     stats = playbook.stats(db)
     rules = [dict(r, live=stats.get(r["id"])) for r in playbook.RULES]
     return dict(
+        locked=bool(store.get("emergency", False)) or store.get("mode", "OFF") != "SIMULATE",
+        cap=live.BANKROLL_CAP, faded=bool(follows in ("selective", "adaptive") and live.faded(db, follows)),
         sim=sim, now=now, version=__import__("prophet.remote", fromlist=["x"]).RELEASE_NAME,
         paper_mode=store.get("mode", "OFF"), live_mode=live.mode(store), follows=follows, following=following,
         chosen=chosen and chosen["key"], ledger=ledger, paths=board, checklist=checklist(store, db, board),

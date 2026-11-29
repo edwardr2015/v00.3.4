@@ -39,6 +39,16 @@ FEEDS = {
 }
 
 
+
+def _ssl_context():
+    """TLS with certifi's trusted roots (macOS python.org builds ship without system certificates)."""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:  # noqa: BLE001 - fall back to the system store
+        return ssl.create_default_context()
+
 def _iso(text):
     """ISO-8601 UTC text (any fractional precision) -> epoch seconds."""
     t = text.strip().rstrip("Z").replace("+00:00", "")
@@ -262,7 +272,8 @@ class Referee:
         while True:
             parser = Parser(name)
             try:
-                async with websockets.connect(url, open_timeout=15, ping_interval=20, max_size=2 ** 22) as ws:
+                async with websockets.connect(url, open_timeout=15, ping_interval=20, max_size=2 ** 22,
+                                              ssl=_ssl_context()) as ws:
                     if sub:
                         await ws.send(json.dumps(sub))
                     state.connected, delay = True, 1

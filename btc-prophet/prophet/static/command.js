@@ -14,6 +14,7 @@ async function api(path,method='GET'){
 async function load(){
   let s;try{s=await api('/api/command');}catch(e){$('cc-version').textContent='Not reachable: '+e.message;return;}
   $('cc-version').textContent=`${s.version} · paper ${s.paper_mode==='SIMULATE'?'running':s.paper_mode} · updated ${new Date().toLocaleTimeString()}`;
+  $('cc-lock').hidden=!s.locked;
   const l=s.ledger;
   $('s-live').textContent={OFF:'OFF',PREVIEW:'PREVIEW',LIVE:'LIVE'}[s.live_mode]||s.live_mode;
   $('s-live').className=s.live_mode==='LIVE'?'up':'';
@@ -53,3 +54,6 @@ document.querySelectorAll('.cc-switch button').forEach(b=>b.onclick=async()=>{
   try{await api('/api/live/follow/'+b.dataset.f,'POST');$('f-msg').textContent=' Saved. Real trading itself stays under its own switch.';load();}
   catch(e){$('f-msg').textContent=' '+e.message;}});
 load();setInterval(load,10000);
+
+$('cc-clear').onclick=async()=>{try{const r=await api('/api/clear-lock','POST');$('cc-lock-msg').textContent=`Done: ${r.approved} old requests approved, paper trading resumed.`;load();}
+  catch(e){$('cc-lock-msg').textContent=e.message;}};

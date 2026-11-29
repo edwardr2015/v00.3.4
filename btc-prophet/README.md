@@ -126,6 +126,13 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.9
+- At most $50 of the Polymarket account is ever at risk: the go-live bankroll is the real balance capped at $50.
+- Fade guard: if a pinned path (Selective or Adaptive) lost money over its last 50 paper trades, real money pauses it and AUTO decides instead.
+- Feeds use trusted certificates built in (no macOS "Install Certificates" step).
+- Command Center: "Clear old safety lock and resume paper" button appears when paper trading is not running (keeps balances; does not touch real money).
+- Test trade (scripts.live_test --buy): only at normal prices (UP 25-75c); buys one DOWN share trying both price conventions, saves the one that fills, sells it back, and prints plainly what filled.
+
 ## 2.6.7 (includes 2.6.6)
 - Command Center (/command; Start Prophet.command now opens it in your browser): every logic path ranked with trades, win %, profit per $1, 95% range, what it would have made at $3 per trade and its share of all paper profit (attribution index); the go-live checklist; the live market read; the master sheet of when to use caution and when not to trade; every audit flag with what clears it; how the bot decides and reverts; what is running.
 - Autonomy: real money follows AUTO by default: the best PROVEN path (30+ live paper trades, profit per $1 above zero after a safety margin). It drops a path the moment it stops qualifying and sits out when none qualifies. You can pin Selective or Adaptive instead. Real trading itself keeps its own OFF / PREVIEW / LIVE switch.

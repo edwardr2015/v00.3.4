@@ -126,7 +126,7 @@ def create_app(db_path=None, collect=True, auth_required=True):
             finally:
                 runtime.release()
 
-    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.7", lifespan=lifespan)
+    app = FastAPI(title="AI BTC Prophet Trader", version="2.6.9", lifespan=lifespan)
     app.state.store = store
     app.state.collector = collector
     app.state.paper = paper
@@ -1093,6 +1093,28 @@ def create_app(db_path=None, collect=True, auth_required=True):
             return json.loads((Path(store.path).parent / "backtest14/report.json").read_text())
         except (OSError, ValueError):
             return dict(status="NOT_RUN", scenarios=[])
+
+    @app.post("/api/clear-lock")
+    def clear_lock():
+        """Owner button: acknowledge old safety shutdowns (approve pending requests), clear the latch, resume paper.
+        Balances and history are untouched; real-money mode is not changed."""
+        approved = 0
+        with store.connect() as db:
+            pending = [r[0] for r in db.execute("SELECT id FROM intervention_requests WHERE status='PENDING'")] \
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name='intervention_requests'").fetchone() else []
+        for rid in pending:
+            if intervention.resolve(store, rid, "APPROVED", "owner cleared lock from Command Center"):
+                approved += 1
+        paper.review()
+        store.put("emergency", False)
+        try:
+            paper.mode("SIMULATE")
+        except ValueError as exc:
+            raise HTTPException(409, f"Lock cleared ({approved} requests approved) but paper could not start: {exc}")
+        from . import watchdog
+        watchdog.remember(store, "start")
+        store.event("INFO", f"Owner cleared the safety lock ({approved} requests approved) and resumed paper")
+        return dict(ok=True, approved=approved, paper="SIMULATE")
 
     @app.get("/api/interventions")
     def interventions():

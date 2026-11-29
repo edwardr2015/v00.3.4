@@ -1,7 +1,7 @@
 """Check how Polymarket reads DOWN orders, then (only with --buy) make two tiny real test trades.
 
     .venv/bin/python -m scripts.live_test          # preview only: sends NO orders
-    .venv/bin/python -m scripts.live_test --buy    # about $1 total: buys 1 UP and 1 DOWN share, then sells them
+    .venv/bin/python -m scripts.live_test --buy    # about $1: buys 1 DOWN share (finds the price convention), sells it back
 
 Prints the exchange's answers (no keys). Paste the output in the chat so the DOWN price convention
 can be confirmed before any $3 trade.
@@ -57,22 +57,32 @@ def main():
     if "--buy" not in sys.argv:
         print("No orders were sent. Paste everything above into the chat.")
         return 0
-    convention = os.getenv("SHORT_PRICE", "")
-    if convention not in ("down", "up"):
-        print("Set SHORT_PRICE=down or SHORT_PRICE=up (Claude tells you which) before using --buy.")
+    # 2.6.8: automatic DOWN test. Buys ONE DOWN share, trying the two possible price conventions in turn.
+    # Orders are fill-now-or-cancel, so a wrong convention simply does not fill (nothing spent).
+    if not .25 <= ask <= .75:
+        print(f"UP is at {ask:.2f}: too lopsided for a clean test. Run again early in a round when UP is 25-75c.")
         return 1
-    down_price = down_ask if convention == "down" else round(1 - down_ask, 2)
-    for name, intent, price in (("UP", "ORDER_INTENT_BUY_LONG", ask), ("DOWN", "ORDER_INTENT_BUY_SHORT", down_price)):
-        out = client.orders.create(dict(base, intent=intent, price=amount(price)))     # sent once
-        print(f"BUY {name}:", json.dumps(out)[:600])
+    from prophet.live import read_fill
+    found = None
+    for convention in ("down", "up"):
+        price = down_ask if convention == "down" else round(1 - down_ask, 2)
+        out = client.orders.create(dict(base, intent="ORDER_INTENT_BUY_SHORT", price=amount(price)))   # sent once
+        filled, avg, cost, fees = read_fill(out)
+        print(f"DOWN buy written the '{convention}' way at {price:.2f}: "
+              + (f"FILLED {filled:g} share at {avg:.2f}" if filled else "not filled"))
+        if filled:
+            found = convention
+            break
+    if not found:
+        print("Neither way filled (thin market?). Nothing was bought. Run again early in the next round.")
+        return 1
     time.sleep(2)
-    print("Positions:", json.dumps(client.portfolio.positions())[:1500])
-    for name, intent in (("UP", "ORDER_INTENT_SELL_LONG"), ("DOWN", "ORDER_INTENT_SELL_SHORT")):
-        price = .01 if (name == "UP" or convention == "down") else .99   # sell at the best available, never worse than 1c
-        out = client.orders.create(dict(base, intent=intent, price=amount(price)))
-        print(f"SELL {name}:", json.dumps(out)[:600])
-    (folder / "live-convention.json").write_text(json.dumps(dict(short_price=convention, tested=time.time())))
-    print("Test finished. Paste everything above into the chat.")
+    sell = .01 if found == "down" else .99            # sell back at the best available price
+    out = client.orders.create(dict(base, intent="ORDER_INTENT_SELL_SHORT", price=amount(sell)))
+    filled, avg, cost, fees = read_fill(out)
+    print("Sold the test share back: " + (f"{filled:g} at {avg:.2f}" if filled else "not filled (it will settle by itself)"))
+    (folder / "live-convention.json").write_text(json.dumps(dict(short_price=found, tested=time.time())))
+    print(f"CONFIRMED: DOWN prices are written the '{found}' way. Saved; the bot uses it on its next order.")
     return 0
 
 
