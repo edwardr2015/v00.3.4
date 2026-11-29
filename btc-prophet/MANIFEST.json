@@ -6,8 +6,8 @@
  },
  {
   "path": "README.md",
-  "sha256": "3e4085c307cc99f50f96c866fc7d798ed3fb087c2b8e0dab62fc636e19431633",
-  "bytes": 34243
+  "sha256": "262b712f0ca3a80d3dfb4afc40548acbad4cbcba0e6b3ffe38f045efa01cbde5",
+  "bytes": 34636
  },
  {
   "path": "Start Prophet.command",
@@ -81,8 +81,8 @@
  },
  {
   "path": "prophet/app.py",
-  "sha256": "486219f7a907c80682f10437b59e94c5d043f438831ed431d64f8dc5184cbf3f",
-  "bytes": 55105
+  "sha256": "a6e568513aae675a1616a690059931967335d5d189cadc7b8955aec26ce7e0e6",
+  "bytes": 55106
  },
  {
   "path": "prophet/audit.py",
@@ -216,8 +216,8 @@
  },
  {
   "path": "prophet/live.py",
-  "sha256": "b947d2362ac718dfd262e2f91f1e094323ed04d0c6dec4fb4b5d99b432acb045",
-  "bytes": 23877
+  "sha256": "e10a6f1c3c267770abc346a1b82bd34276f84dfd786a2af33f8c61e833a05a13",
+  "bytes": 27850
  },
  {
   "path": "prophet/livescreen.py",
@@ -281,8 +281,8 @@
  },
  {
   "path": "prophet/remote.py",
-  "sha256": "f3b70c9a9234fbff17eff702cb7f30f4f5e99222239bbaa76d8c2ee36c288348",
-  "bytes": 8895
+  "sha256": "e70faf36216a59497eff1bd54c9fb4e5b02dcf8d8fb5764c960125804a0abe63",
+  "bytes": 8896
  },
  {
   "path": "prophet/reporting.py",
@@ -346,8 +346,8 @@
  },
  {
   "path": "prophet/static/command.html",
-  "sha256": "444f6717b738acd7c78c61da8027bf05a5a2e0c92f2113cf8cec784ee233ff9b",
-  "bytes": 8902
+  "sha256": "195c1ba3d93fbdd12e753fbf1bb5aea155741ee45fba2127a81f5866c85daf9e",
+  "bytes": 8903
  },
  {
   "path": "prophet/static/command.js",
@@ -496,8 +496,8 @@
  },
  {
   "path": "pyproject.toml",
-  "sha256": "a7622139f34c3a6a40d07e1cacec988768339cefb49a105a951e07890a957a37",
-  "bytes": 897
+  "sha256": "55688ad48790dd26be1e51e0a129c04856006113b90e117781bae364596e3665",
+  "bytes": 898
  },
  {
   "path": "scripts/backfill_verified.py",
@@ -696,8 +696,8 @@
  },
  {
   "path": "tests/test_live.py",
-  "sha256": "ba8d87672a221efe7da5549e0d135b25c7db733e3c5a1405d906d9671d67b04b",
-  "bytes": 16039
+  "sha256": "4a9cc5ae3af22d71d1621b463fdc262083168cd2a5c5b8d4aeb2fd86521035b7",
+  "bytes": 17990
  },
  {
   "path": "tests/test_model_paper.py",

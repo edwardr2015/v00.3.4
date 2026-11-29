@@ -168,8 +168,11 @@ def initialize(db):
             exit_proceeds REAL, exit_fees REAL);
         CREATE TABLE IF NOT EXISTS live_events (id INTEGER PRIMARY KEY, time REAL NOT NULL, kind TEXT NOT NULL,
             detail TEXT NOT NULL);""")
-    if "path" not in [r[1] for r in db.execute("PRAGMA table_info(live_orders)")]:
+    cols = [r[1] for r in db.execute("PRAGMA table_info(live_orders)")]
+    if "path" not in cols:
         db.execute("ALTER TABLE live_orders ADD COLUMN path TEXT")
+    if "checked" not in cols:
+        db.execute("ALTER TABLE live_orders ADD COLUMN checked REAL")
 
 
 def _day(ts):
@@ -272,6 +275,34 @@ def read_fill(response):
     return filled, (cost / filled if filled else None), cost, fees
 
 
+def _power(balances):
+    return min((_num(b.get("buyingPower")) or 0) for b in balances.get("balances", [{}])) if balances.get("balances") else 0
+
+
+CONFIRM_WAIT = 1.5
+
+
+def confirm_fill(client, response, wait=None):
+    """2.6.9b: the create-order reply can arrive before the fill is reported. Ask Polymarket for the order
+    itself and trust its filled quantity, average price and fees (falling back to the reply)."""
+    filled, avg, cost, fees = read_fill(response)
+    order_id = (response or {}).get("id")
+    if not order_id:
+        return filled, avg, cost, fees
+    time.sleep(CONFIRM_WAIT if wait is None else wait)
+    try:
+        o = (client.orders.retrieve(order_id) or {}).get("order", {})
+    except Exception:  # noqa: BLE001 - keep what the reply said
+        return filled, avg, cost, fees
+    q = _num(o.get("cumQuantity")) or 0.0
+    if q > filled:
+        a = _num((o.get("avgPx") or {}).get("value") if isinstance(o.get("avgPx"), dict) else o.get("avgPx")) or avg
+        f = o.get("commissionNotionalTotalCollected")
+        f = _num(f.get("value") if isinstance(f, dict) else f) or fees
+        return q, a, q * (a or 0), f
+    return filled, avg, cost, fees
+
+
 class LiveTrader:
     def __init__(self, store):
         self.store, self.task, self.client = store, None, None
@@ -325,6 +356,7 @@ class LiveTrader:
             await self._exit(exiting, book)
             return
         if current == "LIVE":
+            await self._reconcile(now)
             start = self.store.get("live_start", None)
             if start is None or start.get("balance") is None:
                 try:                             # go-live: the actual Polymarket balance becomes the bankroll
@@ -392,6 +424,15 @@ class LiveTrader:
                     return
                 response = await asyncio.to_thread(client.orders.create, request)   # sent ONCE, never retried
                 state = "SENT"
+                confirmed = await asyncio.to_thread(confirm_fill, client, response)
+                try:
+                    after = _power(await asyncio.to_thread(client.account.balances))
+                    start = self.store.get("live_start", None)
+                    if start is not None:
+                        start["seen"] = after
+                        self.store.put("live_start", start)
+                except Exception:  # noqa: BLE001 - balance shown later
+                    pass
         except Exception as exc:  # noqa: BLE001
             with self.store.connect() as db:
                 db.execute("UPDATE live_orders SET state=?, response=? WHERE slug=?",
@@ -401,13 +442,47 @@ class LiveTrader:
             else:
                 self._event("PREVIEW_ERROR", f"{new['slug']}: {type(exc).__name__}: {str(exc)[:200]}")
             return
-        filled, avg, cost, fees = read_fill(response) if state == "SENT" else (0.0, None, 0.0, 0.0)
+        filled, avg, cost, fees = confirmed if state == "SENT" else (0.0, None, 0.0, 0.0)
         with self.store.connect() as db:
             db.execute("UPDATE live_orders SET state=?, response=?, filled=?, avg_price=?, cost=?, fees=? WHERE slug=?",
                        ("FILLED" if filled else state if state == "PREVIEWED" else "NOT_FILLED", json.dumps(response)[:4000],
                         filled, avg, cost, fees, new["slug"]))
             if state == "SENT" and cost + fees > STAKE * 1.1:
                 self._stop(f"fill cost ${cost + fees:.2f} above the $3 limit on {new['slug']}")
+
+    async def _reconcile(self, now, limit=5):
+        """Ask Polymarket about orders recorded NOT_FILLED (each once) and the real balance (once a minute)."""
+        with self.store.connect() as db:
+            initialize(db)
+            rows = db.execute("""SELECT slug, response, side FROM live_orders WHERE mode='LIVE' AND state='NOT_FILLED'
+                AND (checked IS NULL) AND response LIKE '%"id"%' ORDER BY time DESC LIMIT ?""", (limit,)).fetchall()
+        for r in rows:
+            try:
+                order_id = json.loads(r["response"]).get("id")
+                o = (await asyncio.to_thread(self._client().orders.retrieve, order_id) or {}).get("order", {})
+            except Exception:  # noqa: BLE001 - try again next minute
+                return
+            q = _num(o.get("cumQuantity")) or 0.0
+            with self.store.connect() as db:
+                if q > 0:
+                    a = o.get("avgPx")
+                    a = _num(a.get("value") if isinstance(a, dict) else a)
+                    f = o.get("commissionNotionalTotalCollected")
+                    f = _num(f.get("value") if isinstance(f, dict) else f) or 0.0
+                    db.execute("UPDATE live_orders SET state='FILLED', filled=?, avg_price=?, cost=?, fees=?, checked=? WHERE slug=?",
+                               (q, a, q * (a or 0), f, now, r["slug"]))
+                    db.execute("INSERT INTO live_events(time,kind,detail) VALUES (?,?,?)",
+                               (now, "RECONCILED", f"{r['slug']}: Polymarket says {q:g} shares filled at {a}; record corrected"))
+                else:
+                    db.execute("UPDATE live_orders SET checked=? WHERE slug=?", (now, r["slug"]))
+        start = self.store.get("live_start", None)
+        if start is not None and now - (start.get("seen_at") or 0) >= 60:
+            try:
+                start["seen"] = _power(await asyncio.to_thread(self._client().account.balances))
+                start["seen_at"] = now
+                self.store.put("live_start", start)
+            except Exception:  # noqa: BLE001
+                pass
 
     async def _exit(self, order, book):
         """Reversal exit: sell the shares we own, once. Never retried."""
@@ -427,7 +502,7 @@ class LiveTrader:
                            (json.dumps(dict(error=type(exc).__name__, message=str(exc)[:300])), order["slug"]))
             self._stop(f"exit order error on {order['slug']}: {type(exc).__name__}. Not retried. The position may still be open.")
             return
-        sold, avg, proceeds, fees = read_fill(response)
+        sold, avg, proceeds, fees = await asyncio.to_thread(confirm_fill, self._client(), response)
         with self.store.connect() as db:
             db.execute("""UPDATE live_orders SET exit_state=?, exit_response=?, exit_filled=?, exit_proceeds=?, exit_fees=?
                 WHERE slug=?""", ("SOLD" if sold >= order["filled"] - 1e-9 else "PARTIAL" if sold else "NOT_FILLED",

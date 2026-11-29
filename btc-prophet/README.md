@@ -126,6 +126,9 @@ The 90-second shadow records a call only when the Momentum score meets 65% and a
 - Updates never install on their own. On the phone page press **Check for update** (reads `release/LATEST.json` on GitHub), then **Install now** when ready. It pauses, backs up the database, installs, restarts and resumes paper trading.
 - Real-money trading stays locked.
 
+## 2.6.10
+- Real fills are confirmed with Polymarket: after every buy or sell the bot asks Polymarket for the order itself (filled shares, average price, fees) instead of trusting the first reply, and reads the real account balance before and after. Older orders recorded "not filled" are re-checked once and corrected if they did fill. The real balance is refreshed every minute while LIVE.
+
 ## 2.6.9
 - At most $50 of the Polymarket account is ever at risk: the go-live bankroll is the real balance capped at $50.
 - Fade guard: if a pinned path (Selective or Adaptive) lost money over its last 50 paper trades, real money pauses it and AUTO decides instead.

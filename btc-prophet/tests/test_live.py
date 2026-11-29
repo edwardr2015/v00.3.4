@@ -14,8 +14,11 @@ H = {"X-Prophet-Control": "local-dashboard"}
 
 
 class FakeOrders:
-    def __init__(self, fail=False, fill=True):
-        self.sent, self.previews, self.fail, self.fill = [], [], fail, fill
+    def __init__(self, fail=False, fill=True, late=False):
+        self.sent, self.previews, self.fail, self.fill, self.late, self.book = [], [], fail, fill, late, {}
+
+    def retrieve(self, order_id):
+        return dict(order=self.book.get(order_id, dict(cumQuantity=0)))
 
     def create(self, req):
         self.sent.append(req)
@@ -23,6 +26,11 @@ class FakeOrders:
             raise RuntimeError("timeout")
         if not self.fill:
             return dict(id="x", executions=[])
+        if self.late:                                   # reply says nothing filled; Polymarket reports the fill later
+            oid = "late%d" % len(self.sent)
+            self.book[oid] = dict(cumQuantity=req["quantity"], avgPx=dict(value=req["price"]["value"]),
+                                  commissionNotionalTotalCollected=dict(value="0.08"))
+            return dict(id=oid, executions=[dict(type="EXECUTION_TYPE_NEW", order=dict(cumQuantity=0))])
         px = float(req["price"]["value"])
         if req["intent"].startswith("ORDER_INTENT_SELL"):
             px = max(px, .30)
@@ -44,7 +52,7 @@ class FakeAccount:
 
 class FakeClient:
     def __init__(self, **kw):
-        self.orders, self.account = FakeOrders(**{k: v for k, v in kw.items() if k in ("fail", "fill")}), FakeAccount(kw.get("power", 50))
+        self.orders, self.account = FakeOrders(**{k: v for k, v in kw.items() if k in ("fail", "fill", "late")}), FakeAccount(kw.get("power", 50))
 
 
 def setup(tmp_path, mode="LIVE", **kw):
@@ -56,6 +64,7 @@ def setup(tmp_path, mode="LIVE", **kw):
     (tmp_path / "live-follows").write_text(kw.pop("follows", "selective"))
     trader = live.LiveTrader(store)
     trader.client = FakeClient(**kw)
+    live.CONFIRM_WAIT = 0
     return store, trader
 
 
@@ -319,3 +328,28 @@ def test_clear_lock_button_approves_old_requests_and_resumes(tmp_path):
         assert store.get("emergency", True) is False
         assert r.status_code in (200, 409)                           # 409 only if market data is not ready in a test
         assert live.mode(store) == "OFF"                             # real money untouched
+
+
+def test_fill_is_confirmed_with_polymarket_when_the_reply_says_not_filled(tmp_path):
+    store, trader = setup(tmp_path, late=True)
+    now = time.time()
+    market(store, now)
+    run(trader, now)
+    with store.connect() as db:
+        r = db.execute("SELECT * FROM live_orders WHERE slug='m1'").fetchone()
+    assert r["state"] == "FILLED" and r["filled"] > 0 and r["fees"] == .08    # counted, so brakes and cash are right
+
+
+def test_reconcile_corrects_old_not_filled_records(tmp_path):
+    store, trader = setup(tmp_path)
+    now = time.time()
+    trader.client.orders.book["old1"] = dict(cumQuantity=5, avgPx=dict(value="0.55"), commissionNotionalTotalCollected=dict(value="0.10"))
+    with store.connect() as db:
+        live.initialize(db)
+        db.execute("""INSERT INTO live_orders(slug,time,mode,side,limit_price,quantity,request,response,state,filled,end)
+            VALUES ('old',?,'LIVE','UP',.56,5,'{}','{"id": "old1"}','NOT_FILLED',0,?)""", (now - 600, now - 300))
+    run(trader, now)
+    with store.connect() as db:
+        r = db.execute("SELECT * FROM live_orders WHERE slug='old'").fetchone()
+        ev = [e["kind"] for e in db.execute("SELECT kind FROM live_events")]
+    assert r["state"] == "FILLED" and r["filled"] == 5 and abs(r["cost"] - 2.75) < 1e-9 and "RECONCILED" in ev

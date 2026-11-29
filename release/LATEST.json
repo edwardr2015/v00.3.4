@@ -1,1 +1,1 @@
-{"build": 38, "file": "ai-btc-prophet-2.6.9.zip", "sha256": "097342080da4f46610542d760a27cc09c90f4fa34bf1658065321f30ae7e9dac", "notes": "2.6.9: $50 cap, fade guard, built-in feed certificates, clear-lock button, clearer test trade"}
+{"build": 39, "file": "ai-btc-prophet-2.6.10.zip", "sha256": "5c5552ceedad8df3350b24b65cf7884e6348d69ecf841ef76db70a0cd71401b0", "notes": "2.6.10: real fills confirmed with Polymarket (order lookup, balance before/after), old records corrected; plus 2.6.9 ($50 cap, fade guard, feed certificates, clear-lock button)"}

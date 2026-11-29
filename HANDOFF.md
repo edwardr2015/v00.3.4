@@ -139,3 +139,7 @@ The baseline is v0.3.23, at commit `a764353` on this branch.
 ## 2.6.9 (build 38)
 - live: BANKROLL_CAP 50 (bankroll = min(50, balance at go-live)); faded(db,key): pinned path with last 50 settled paper trades summing < 0 per $1 -> _followed_key falls back to AUTO. feeds: websockets ssl=certifi context. POST /api/clear-lock (approve PENDING intervention_requests, paper.review, clear emergency, SIMULATE); Command Center lock banner. live_test --buy: UP 25-75c only, DOWN-only test trying 'down' then 'up', saves the filled one.
 - Note: owner's iMac reported "2.6.8" before this was released (a local Claude session likely edited it); installing 2.6.9 replaces that local code. Owner's go-live 2026-11-29 ~06:10 UTC: LIVE, followed Selective, bankroll read $123.47 (pre-cap).
+
+## 2.6.10 (build 39)
+- live.confirm_fill: after orders.create, orders.retrieve(id) -> cumQuantity/avgPx/commissionNotionalTotalCollected (CONFIRM_WAIT 1.5 s); used for buys and exits. Balance read before (power check) and after each buy (live_start.seen). _reconcile each LIVE step: up to 5 NOT_FILLED orders with an id re-checked once (live_orders.checked), corrected to FILLED with a RECONCILED event; balance refreshed every 60 s.
+- Why: owner's report 2026-11-29 13:39Z showed ~40 LIVE orders NOT_FILLED (all DOWN, most UP) while the account balance was higher than the bot's record; the test trade showed a reply with cumQuantity 0 although the position filled.
