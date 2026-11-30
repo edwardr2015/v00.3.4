@@ -1,0 +1,21 @@
+BTC Prophet 2.6.23 / build 52 — engineering acceptance
+
+Source commit: d56d71d
+Local branch: codex/2.6.23-learning-locks
+GitHub: NOT pushed or merged. Upload ZIP, LATEST.json and SHA256SUMS to the existing release folder.
+
+Final Linux / Python 3.12 suite: 380 passed, 0 failed, 0 skipped, 10 dependency deprecation warnings; 121.93 seconds.
+Browser suite: 56 passed, 0 failed. Chromium desktop and 390px phone layout.
+Targeted research/export regressions: 30 passed.
+Initial browser run found Quick Report failed from a different working directory. Repaired subprocess source directory; final full/browser runs passed.
+
+Verified: deterministic WAL snapshot failure and separate-writer recovery; short bounded busy wait; rollback of partial research writes; no duplicate research fills on retry; preservation of balance sentinel and Emergency Stop; paper start/pause, saved-history review, extra model toggles, challenger request, AUTO/Selective/Adaptive controls, real OFF/PREVIEW/LIVE refusal without credentials, update responses, sound controls, report downloads, navigation targets, expandable research and phone overflow.
+
+Package: 834044 bytes, 190 verified files including manifest.
+SHA256: 14ca563295dfb7d9e33f6f773ec614aefded2539f1915a4f6735dc58a97d046e
+All Python sources compile. No packaged database, virtual environment, model binary or credential file. Common token/private-key pattern scan found no matches.
+Existing updater verification, staging, backup and code selection tested against an isolated database. Balance sentinel unchanged in the active test database and backup.
+
+Limitations: actual Intel Mac/Python 3.14/database acceptance remains unverified for this patch. No access to the owner's running database or account. Browser checks use an isolated synthetic fixture without exchange credentials, not real order submission. No live profitability claim. No historical results were converted into fresh executable evidence. Older histories remain in existing tables; new experiment counts are separate.
+
+Live risk limits, AUTO qualification, funded entry/exit policies and confidence thresholds unchanged. No 25-cent live take-profit was enabled. Existing update installer performs the code switch and its normal backup; never replace data folders. For rollback select previous code; do not overwrite newer valid ledgers with an old backup.

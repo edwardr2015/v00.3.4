@@ -1,6 +1,6 @@
 {
-  "build": 47,
-  "file": "ai-btc-prophet-2.6.18.zip",
-  "sha256": "66660b710abc2699e869463ece09fd07c0fa055c50cb92f10fc8b1b5650b5d7c",
-  "notes": "2.6.18: owner-approved $20 daily loss budget, $1 fee-inclusive planned entries, exposure reservation and dashboard headroom. Preserves existing data and exit behavior."
+  "build": 52,
+  "file": "ai-btc-prophet-2.6.23.zip",
+  "sha256": "14ca563295dfb7d9e33f6f773ec614aefded2539f1915a4f6735dc58a97d046e",
+  "notes": "2.6.23: repairs paper-learning database contention with safe retry; simpler dashboard with expandable research; Quick Report launch-folder fix. Existing records and live rules preserved."
 }
