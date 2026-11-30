@@ -1,0 +1,6 @@
+{
+  "build": 51,
+  "file": "ai-btc-prophet-2.6.22.zip",
+  "sha256": "af70e9d5670d7a2c237ea9565926ea15a2d87ea352efdf99f0e58e8fd65b6839",
+  "notes": "2.6.22: preserves installed 2.6.21 reports; adds independent model paper learning while AUTO waits, PASS credit, hourly/30-turn Selective90 review and matched exits. Live $1/$20 rules and qualification unchanged. Finds releases in both known GitHub locations."
+}
